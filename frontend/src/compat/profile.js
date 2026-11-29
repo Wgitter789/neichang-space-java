@@ -11,14 +11,14 @@ export function createProfile({ $, api, escape, user, showDialog, toast, message
     let avatar;
     let processing = false;
     let disposeCrop;
-    showDialog('个人资料与账户', `<form id="profile-form"><div id="avatar-preview">${avatarMarkup(current,escape,'auth-avatar')}</div>
+    showDialog('个人中心', `<div class="profile-layout"><form id="profile-form"><div id="avatar-preview">${avatarMarkup(current,escape,'auth-avatar')}</div>
       <label>显示名称<input name="name" value="${escape(current.name)}" maxlength="30" required autocomplete="nickname"></label>
       <label class="upload-zone" id="avatar-drop">更换头像<input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp"><span>点击选择或拖入图片 · PNG / JPEG / WebP，最大 5 MB</span></label>
       <p class="record-meta" id="avatar-status" role="status"></p><button class="quiet" id="remove-avatar" type="button">移除头像</button>
       <div id="avatar-crop-host" hidden></div>
       <p class="status-message" id="profile-error" role="alert" hidden></p><button class="primary">保存个人资料</button></form>
-      <dl class="profile-grid"><dt>登录账号</dt><dd>${escape(current.account)}</dd><dt>身份</dt><dd>${current.role==='admin'?'值班管理员':'读者'}</dd></dl>
-      <p class="record-meta">重设密码请退出后使用「忘记密码」验证联系方式。</p><button class="secondary" id="profile-logout" type="button">退出登录</button>`);
+      <section class="profile-account-panel"><h3>账号</h3><dl class="profile-grid"><dt>登录账号</dt><dd>${escape(current.account)}</dd><dt>身份</dt><dd>${current.role==='admin'?'值班管理员':'读者'}</dd></dl>
+      <div class="profile-actions"><a href="#library/loans" id="profile-loans" class="secondary">我的借阅</a><button class="secondary" id="profile-logout" type="button">退出登录</button></div></section></div>`);
     const form=$('profile-form');
     const submit=form.querySelector('.primary');
     const host=$('avatar-crop-host');
@@ -65,5 +65,6 @@ export function createProfile({ $, api, escape, user, showDialog, toast, message
       finally{submit.disabled=false;}
     });
     $('profile-logout').addEventListener('click',logout);
+    $('profile-loans').addEventListener('click',()=>$('dialog').close());
   };
 }

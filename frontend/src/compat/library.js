@@ -1,15 +1,38 @@
 import { emptyState, skeleton } from './ui.js';
 import { bookCategories } from '../content-categories';
+import { bookCoverUrl } from '../book-cover';
 const statuses={requested:'待取书',borrowed:'借阅中',returning:'待确认归还',returned:'已归还',cancelled:'已取消',rejected:'已拒绝',expired:'取书超时',lost:'已登记遗失'};
 const date=value=>value?new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'—';
 export function createLibrary({$,api,escape,user,showDialog,toast,message,confirm}) {
   let tab='catalog',cache=[],loans=[],policy,sequence=0;
   let catalogFilters={ search:'', category:'', available:false };
+  let detailId, detailBook;
   const staff=()=>(user()?.role==='admin'||user()?.permissions?.includes('library.manage'));
   const categories=()=>[...new Set([...bookCategories().map(c=>c.label),...cache.map(b=>b.category)])];
+  function cover(book) {
+    const image=bookCoverUrl(book.isbn);
+    return `<span class="catalog-cover" aria-hidden="true"><span class="catalog-cover-label">${escape(book.title)}</span>${image?`<img src="${image}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}</span>`;
+  }
+  function availability(book) {
+    const available=book.available&&!book.archived;
+    return `<span class="catalog-availability" data-available="${Boolean(available)}">${book.archived?'已下架':available?'可借':'暂不可借'}</span>`;
+  }
+  function borrowingActions(book, primary=false) {
+    if(book.archived)return '';
+    if(!book.available||book.waiting)return '<a class="secondary" href="#service">加入候补</a>';
+    return `<button type="button" class="${primary?'primary compact-action':'secondary'}" data-borrow="${book.id}">申请借阅</button>`;
+  }
   function bookCard(book) {
-    const tone=bookCategories().find(c=>c.label===book.category)?.tone || 'sage';
-    return `<article class="book-card"><div class="book-spine" data-tone="${escape(tone)}" aria-hidden="true"><span>${escape(book.category)}</span><strong>${escape(book.title)}</strong></div><div class="book-info"><div class="book-meta"><span>${escape(book.category)}</span>${book.isDemo?'<span class="demo-label">演示馆藏</span>':''}<span class="badge ${book.archived?'cancelled':book.available?'checked_in':'missed'}">${book.archived?'已下架':book.available?'可借':'暂不可借'}</span></div><h2>${escape(book.title)}</h2><p>${escape(book.author)}</p><p class="book-stock">可借 ${book.available} / 总计 ${book.total} 册</p><p class="record-meta">${book.isDemo?'演示位置：':'存放位置：'}${escape(book.location)}</p><div class="book-actions"><button class="quiet" data-book-detail="${book.id}">查看详情</button>${!book.archived&&(!book.available||book.waiting)?`<a class="secondary" href="#service">加入候补</a>`:``}${tab==='manage'?`<button class="quiet" data-book-edit="${book.id}">编辑</button><button class="quiet" data-book-tags="${book.id}">主题标签</button><button class="quiet ${book.archived?'':'danger-text'}" data-book-archive="${book.id}">${book.archived?'恢复上架':'下架'}</button>`:`<button class="secondary" data-borrow="${book.id}" ${book.available&&!book.archived&&!book.waiting?'':'disabled'}>申请借阅</button>`}</div></div></article>`;
+    const manage=tab==='manage';
+    const url='#library/books/'+book.id;
+    return `<article class="catalog-row">
+      ${manage?cover(book):`<a href="${url}" tabindex="-1" aria-hidden="true">${cover(book)}</a>`}
+      <div class="catalog-record"><p class="catalog-meta">${escape(book.category)}${book.isDemo?' · 演示馆藏':''}</p>
+        <h2>${manage?escape(book.title):`<a href="${url}">${escape(book.title)}</a>`}</h2>
+        <p>${escape(book.author)}</p>${book.summary?`<p class="catalog-abstract">${escape(book.summary)}</p>`:''}</div>
+      <div class="catalog-stock">${availability(book)}<p>${book.available} / ${book.total} 册可借</p><p>${escape(book.location)}</p>
+        <div class="book-actions">${manage?`<button class="quiet" type="button" data-book-detail="${book.id}">详情</button><button class="quiet" type="button" data-book-edit="${book.id}">编辑</button><button class="quiet" type="button" data-book-tags="${book.id}">主题标签</button><button class="quiet ${book.archived?'':'danger-text'}" type="button" data-book-archive="${book.id}">${book.archived?'恢复上架':'下架'}</button>`:borrowingActions(book)}</div></div>
+    </article>`;
   }
   function categoryTabs(matching,selected) {
     $('book-category-tabs').innerHTML=['',...categories()].map(label=>`<button type="button" data-book-category="${escape(label)}" aria-pressed="${selected===label}">${escape(label||'全部馆藏')}<span>${label?matching.filter(b=>b.category===label).length:matching.length}</span></button>`).join('');
@@ -35,6 +58,7 @@ export function createLibrary({$,api,escape,user,showDialog,toast,message,confir
     return request;
   }
   function draw() {
+    if (!policy) return;
     const term=$('book-search').value.trim().toLowerCase();
     const status=$('loan-status').value;
     const isBooks=['catalog','manage'].includes(tab);
@@ -49,12 +73,13 @@ export function createLibrary({$,api,escape,user,showDialog,toast,message,confir
       const matching=cache.filter(book=>(!term||[book.title,book.author,book.isbn,book.location].join(' ').toLowerCase().includes(term))&&(!$('book-available').checked||(!book.archived&&book.available>0)));
       const books=matching.filter(book=>!category||book.category===category);
       categoryTabs(matching,category);
-      $('library-content').className='book-grid';
+      $('library-content').className='catalog-list';
       $('library-content').innerHTML=books.length?books.map(bookCard).join(''):emptyState('暂无匹配馆藏',cache.length?'试试其他分类、关键词，或取消「仅看可借」。':'管理员可在「馆藏管理」录入真实馆藏后开放借阅。');
     } else {
+      const booksById=new Map(cache.map(book=>[book.id,book]));
       const rows=loans.filter(loan=>(!term||[loan.title,loan.name].join(' ').toLowerCase().includes(term))&&(!status||(status==='overdue'?loan.overdue:loan.status===status)));
-      $('library-content').className='map-card records-card';
-      $('library-content').innerHTML=rows.length?rows.map(loan=>`<article class="record loan-row"><div><strong>${escape(loan.title)}</strong>${loan.isDemo?' <span class="demo-label">演示借阅</span>':''}<p>${escape(loan.author)} · ${escape(loan.location)}${tab==='desk'?' · '+escape(loan.name):''}</p><p>${loan.status==='requested'?'取书截止：'+date(loan.pickupBy):loan.status==='returned'?'归还时间：'+date(loan.returnedAt):loan.dueAt?'应还时间：'+date(loan.dueAt):'申请时间：'+date(loan.requestedAt)}</p>${loan.barcode?`<p class="record-meta">条码：${escape(loan.barcode)} · 读者编号：${loan.userId} · 借阅 #${loan.id}</p>`:``}${loan.renewals?`<p class="record-meta">已续借 ${loan.renewals} 次</p>`:''}${loan.note?`<p>办理备注：${escape(loan.note)}</p>`:''}</div><div class="actions"><span class="badge ${loan.overdue?'missed':loan.status==='returned'?'checked_in':'booked'}">${loan.overdue?'已逾期 · ':''}${statuses[loan.status]}</span>${tab==='desk'?(loan.status==='requested'?`<button class="quiet" data-loan-id="${loan.id}" data-loan-action="approve">确认取书</button><button class="quiet danger-text" data-loan-id="${loan.id}" data-loan-action="reject">拒绝</button>`:['borrowed','returning'].includes(loan.status)?`<button class="quiet" data-loan-id="${loan.id}" data-loan-action="return">确认归还</button>`:''):(loan.status==='requested'?`<button class="quiet" data-loan-id="${loan.id}" data-loan-action="cancel">取消申请</button>`:loan.status==='borrowed'?`${loan.canRenew?`<button class="quiet" data-loan-id="${loan.id}" data-loan-action="renew">续借 ${policy.renewalDays} 天</button>`:''}<button class="quiet" data-loan-id="${loan.id}" data-loan-action="request-return">申请归还</button>`:'')}</div></article>`).join(''):emptyState('没有匹配的借阅记录','借阅申请、取书和归还状态会显示在这里。');
+      $('library-content').className='catalog-loans';
+      $('library-content').innerHTML=rows.length?rows.map(loan=>`<article class="record loan-row"><div class="loan-summary">${cover(booksById.get(loan.bookId)||loan)}<div><strong>${escape(loan.title)}</strong>${loan.isDemo?' <span class="demo-label">演示借阅</span>':''}<p>${escape(loan.author)} · ${escape(loan.location)}${tab==='desk'?' · '+escape(loan.name):''}</p><p>${loan.status==='requested'?'取书截止：'+date(loan.pickupBy):loan.status==='returned'?'归还时间：'+date(loan.returnedAt):loan.dueAt?'应还时间：'+date(loan.dueAt):'申请时间：'+date(loan.requestedAt)}</p>${loan.barcode?`<p class="record-meta">条码：${escape(loan.barcode)} · 读者编号：${loan.userId} · 借阅 #${loan.id}</p>`:``}${loan.renewals?`<p class="record-meta">已续借 ${loan.renewals} 次</p>`:''}${loan.note?`<p>办理备注：${escape(loan.note)}</p>`:''}</div></div><div class="actions"><span class="badge ${loan.overdue?'missed':loan.status==='returned'?'checked_in':'booked'}">${loan.overdue?'已逾期 · ':''}${statuses[loan.status]}</span>${tab==='desk'?(loan.status==='requested'?`<button class="quiet" data-loan-id="${loan.id}" data-loan-action="approve">确认取书</button><button class="quiet danger-text" data-loan-id="${loan.id}" data-loan-action="reject">拒绝</button>`:['borrowed','returning'].includes(loan.status)?`<button class="quiet" data-loan-id="${loan.id}" data-loan-action="return">确认归还</button>`:''):(loan.status==='requested'?`<button class="quiet" data-loan-id="${loan.id}" data-loan-action="cancel">取消申请</button>`:loan.status==='borrowed'?`${loan.canRenew?`<button class="quiet" data-loan-id="${loan.id}" data-loan-action="renew">续借 ${policy.renewalDays} 天</button>`:''}<button class="quiet" data-loan-id="${loan.id}" data-loan-action="request-return">申请归还</button>`:'')}</div></article>`).join(''):emptyState('没有匹配的借阅记录','借阅申请、取书和归还状态会显示在这里。');
     }
     $('available-label').hidden=!isBooks;
   }
@@ -71,12 +96,68 @@ export function createLibrary({$,api,escape,user,showDialog,toast,message,confir
         if([...$('book-category').options].some(option=>option.value===selected))$('book-category').value=selected;
       } else {
         const results=await Promise.all([api(tab==='desk'?'admin/loans':'library/loans'),api('library/books')]);
-        if(request!==sequence)return;loans=results[0];policy=results[1].policy;
+        if(request!==sequence)return;loans=results[0];policy=results[1].policy;cache=results[1].items;
       }
       $('lending-policy').textContent=`每人最多 ${policy.maxBooks} 本 · 借期 ${policy.loanDays} 天 · 可续借 ${policy.maxRenewals} 次（${policy.renewalDays} 天） · 申请后 ${policy.pickupHours} 小时内到馆取书`;
       draw();
     }catch(error){if(request!==sequence)return;$('library-content').innerHTML=`<div class="empty-state"><strong>暂时无法读取</strong><p>${escape(error.message)}</p><button class="secondary" id="retry-library">重试</button></div>`;$('retry-library').addEventListener('click',render);}
     finally {if(request===sequence)$('refresh-library').disabled=false;}
+  }
+  async function openDetail(id) {
+    const request=++sequence;
+    const content=$('catalog-detail-content');
+    if(detailId!==id || !detailBook){
+      detailId=id;
+      detailBook=undefined;
+      content.innerHTML=skeleton('正在读取图书详情');
+    }
+    $('library-browser').hidden=true;
+    $('library-detail').hidden=false;
+    try {
+      const book=await api('library/books/'+id);
+      if(request!==sequence)return;
+      detailBook=book;
+      content.innerHTML=`<article class="catalog-detail-grid">${cover(book)}<div class="catalog-detail-copy">
+        <p class="catalog-meta">${escape(book.category)}${book.isDemo?' · 演示馆藏':''}</p>
+        <h1 id="book-detail-title" tabindex="-1">${escape(book.title)}</h1><p class="catalog-author">${escape(book.author)}</p>
+        ${book.summary?`<section class="catalog-summary"><h2>内容简介</h2><p>${escape(book.summary)}</p></section>`:''}
+        <section class="catalog-holdings" aria-labelledby="book-holdings-title"><h2 id="book-holdings-title">馆藏信息</h2>
+          ${availability(book)}<dl>${book.publisher?`<dt>出版社</dt><dd>${escape(book.publisher)}</dd>`:''}${book.isbn?`<dt>ISBN</dt><dd>${escape(book.isbn)}</dd>`:''}<dt>存放位置</dt><dd>${escape(book.location)}</dd><dt>库存</dt><dd>可借 ${book.available} 册，共 ${book.total} 册</dd></dl>
+          <div class="actions">${borrowingActions(book,true)}</div></section></div></article>`;
+      $('book-detail-title').focus({preventScroll:true});
+    } catch(error) {
+      if(request!==sequence)return;
+      content.innerHTML=`<h1 id="book-detail-title">图书详情</h1><p class="status-message" role="alert">${escape(error.message)}</p>`;
+    }
+  }
+  function navigate(bookId, query, requestedTab) {
+    if(bookId){
+      if(detailId!==bookId)window.scrollTo({top:0});
+      void openDetail(bookId);
+      return;
+    }
+    const fromDetail=detailId;
+    detailId=undefined;
+    detailBook=undefined;
+    $('library-browser').hidden=false;
+    $('library-detail').hidden=true;
+    if(query!==null&&query!==undefined){
+      if(tab==='catalog'){$('book-search').value=query;$('book-category').value='';$('book-available').checked=false;}
+      else catalogFilters={search:query,category:'',available:false};
+    }
+    const updated=requestedTab&&tab!==requestedTab?selectTab(requestedTab):render();
+    if(fromDetail&&tab==='catalog')void updated?.then(()=>{
+      $('library-content').querySelector(`h2 a[href="#library/books/${fromDetail}"]`)?.focus();
+    });
+  }
+  async function borrow(book) {
+    try {
+      if(!policy)policy=(await api('library/books')).policy;
+      await action('library/books/'+book.id+'/borrow','申请借阅',(book.isDemo?'这是演示馆藏。':'')+'申请《'+book.title+'》后为你保留库存，请在 '+policy.pickupHours+' 小时内到馆取书。',()=>{
+        if(detailId)location.hash='library/loans';
+        else return selectTab('loans',true);
+      });
+    }catch(error){toast(error.message);}
   }
   function edit(book) {
     const choices=[...new Set([...bookCategories().map(c=>c.label),...(book?[book.category]:[])])];
@@ -124,6 +205,11 @@ export function createLibrary({$,api,escape,user,showDialog,toast,message,confir
   $('book-search').addEventListener('input',draw);$('loan-status').addEventListener('change',draw);$('book-available').addEventListener('change',draw);
   $('library-filters').addEventListener('submit',event=>event.preventDefault());
   $('add-book').addEventListener('click',()=>edit());
+  $('library').addEventListener('error',event=>{if(event.target.matches?.('.catalog-cover img'))event.target.hidden=true;},true);
+  $('library').addEventListener('load',event=>{if(event.target.matches?.('.catalog-cover img'))event.target.dataset.loaded='true';},true);
+  $('catalog-detail-content').addEventListener('click',event=>{
+    if(detailBook&&event.target.closest('[data-borrow]'))void borrow(detailBook);
+  });
   $('library-content').addEventListener('click',event=>{
     const button=event.target.closest('button');if(!button||button.disabled)return;
     const id=Number(button.dataset.bookDetail??button.dataset.bookEdit??button.dataset.bookTags??button.dataset.bookArchive??button.dataset.borrow);
@@ -136,7 +222,7 @@ export function createLibrary({$,api,escape,user,showDialog,toast,message,confir
     else if(book&&button.dataset.bookEdit)edit(book);
     else if(book&&button.dataset.bookTags)void editTags(book);
     else if(book&&button.dataset.bookArchive)confirm(book.archived?'恢复上架':'下架馆藏','admin/books/'+book.id+'/'+(book.archived?'restore':'delete'),'下架后停止新申请，已有借阅与归还不受影响。',render);
-    else if(book&&button.dataset.borrow)void action('library/books/'+book.id+'/borrow','申请借阅',(book.isDemo?'这本书是演示馆藏，库存和位置用于功能体验。':'')+'申请《'+book.title+'》后为你保留库存，请在 '+policy.pickupHours+' 小时内到馆取书，由管理员确认。',()=>selectTab('loans',true));
+    else if(book&&button.dataset.borrow)void borrow(book);
     else if(button.dataset.loanId){
       const actionId=button.dataset.loanAction;
       const name={approve:'确认取书',reject:'拒绝申请',return:'确认归还',cancel:'取消申请',renew:'续借', 'request-return':'申请归还'}[actionId];
@@ -146,7 +232,7 @@ export function createLibrary({$,api,escape,user,showDialog,toast,message,confir
       else void action(path,name,actionId==='request-return'?'请将图书交还馆员。馆员确认收到后完成归还，验收上架后才恢复可借。':actionId==='renew'?'未逾期且未续借的图书可续借一次，期限从原应还时间延长。':'取消后将释放为你预留的库存。');
     }
   });
-  return {render,clear(){sequence++;tab='catalog';cache=[];loans=[];catalogFilters={search:'',category:'',available:false};$('book-search').value='';$('book-available').checked=false;$('loan-status').value='';$('book-category').value='';$('library-content').replaceChildren();}};
+  return {navigate,clear(){sequence++;tab='catalog';cache=[];loans=[];policy=undefined;detailId=undefined;detailBook=undefined;catalogFilters={search:'',category:'',available:false};$('book-search').value='';$('book-available').checked=false;$('loan-status').value='';$('book-category').value='';$('catalog-detail-content').replaceChildren();$('library-content').replaceChildren();}};
 }
 
 

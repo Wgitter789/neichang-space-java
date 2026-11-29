@@ -101,7 +101,8 @@ class Security {
                 h.contentSecurityPolicy(
                     c ->
                         c.policyDirectives(
-                            "default-src 'self'; img-src 'self' data: blob:; style-src 'self'"
+                            "default-src 'self'; img-src 'self' data: blob: https://covers.openlibrary.org"
+                                + " https://archive.org https://*.us.archive.org; style-src 'self'"
                                 + " 'unsafe-inline'; base-uri 'none'; object-src 'none';"
                                 + " frame-ancestors 'none'")))
         .authorizeHttpRequests(

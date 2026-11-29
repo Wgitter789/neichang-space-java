@@ -1,0 +1,77 @@
+.text-action { display:inline-flex; align-items:center; gap:8px; color:var(--accent-deep); font-weight:600; }
+.text-action:hover { text-decoration:underline; }
+.primary.compact-action { width:auto; display:inline-flex; justify-content:center; gap:8px; align-items:center; padding-inline:14px; }
+.actions button > svg { flex:none; }
+.catalog-cover { position:relative; display:block; width:100%; aspect-ratio:2/3; background:#e9e6da; color:#3b5140; border:1px solid #d2cebf; border-radius:2px; overflow:hidden; font-family:var(--heading-font); }
+.catalog-cover-label { position:absolute; inset:0; display:flex; flex-direction:column; align-items:flex-start; gap:10px; padding:12% 10%; border-left:5px solid #899889; color:inherit; line-height:1.35; font-weight:650; overflow-wrap:anywhere; }
+.catalog-cover img { width:100%; height:100%; position:absolute; inset:0; object-fit:contain; background:var(--paper-raised); opacity:0; }
+.catalog-cover img[data-loaded=true] { opacity:1; }
+#library { container:library-shell / inline-size; }
+#library-tabs { display:flex; gap:16px; padding:0; border-bottom:1px solid var(--line); border-radius:0; }
+#library-tabs button { border-radius:0; border:0; border-bottom:2px solid transparent; background:none; padding:9px 3px; }
+#library-tabs button[aria-pressed=true] { border-bottom-color:var(--accent); color:var(--accent-deep); font-weight:650; }
+#library-tabs button:hover { color:var(--accent-deep); background:var(--paper-raised); }
+.catalog-search { display:flex; align-items:center; min-width:0; min-height:49px; padding:0 14px; gap:10px; color:var(--accent); background:var(--surface); border:1px solid var(--line-strong); border-radius:4px; }
+.catalog-search svg { flex:none; }
+.catalog-search input[type=search] { border:0; background:transparent; width:100%; padding:8px 0; }
+.catalog-search:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
+.catalog-search input:focus { outline:0; }
+#library-filters { margin-bottom:14px; }
+#book-category-tabs { margin:0 0 12px; }
+#book-category-tabs button { border-color:transparent; background:transparent; padding:6px 9px; }
+#book-category-tabs button[aria-pressed=true] { background:#e8ede3; border-color:#cfd7cb; }
+#library .lending-policy { margin-bottom:12px; }
+.catalog-columns { display:grid; grid-template-columns:minmax(0,1fr); grid-template-areas:"recommendations" "results"; gap:22px; align-items:start; }
+#library-content { grid-area:results; min-width:0; }
+#library-recommendations { grid-area:recommendations; min-width:0; }
+#library-recommendations .library-recommendation { margin:0; }
+#library-recommendations .ai-panel { border-radius:4px; border-color:var(--line); }
+#library-recommendations .library-recommendation-entry { background:var(--paper-raised); }
+#library-recommendations .recommendation-icon { background:none; width:auto; height:auto; }
+.catalog-list { border-top:1px solid var(--line); }
+.catalog-row { display:grid; grid-template-columns:82px minmax(0,1fr) minmax(100px, 132px); align-items:start; gap:20px; padding:21px 0; border-bottom:1px solid var(--line); }
+.catalog-row h2 { font:650 23px/1.3 var(--heading-font); overflow-wrap:anywhere; }
+.catalog-row h2 a:hover { color:var(--accent); text-decoration:underline; }
+.catalog-record > p:not(.catalog-meta) { color:var(--muted); margin:5px 0; font-size:14px; }
+.catalog-meta { color:var(--muted); font-size:13px; margin:0 0 5px; }
+.catalog-abstract { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+.catalog-stock { font-size:13px; color:var(--muted); }
+.catalog-stock > p { margin:4px 0; }
+.catalog-stock .book-actions { padding-top:7px; gap:5px 8px; }
+.catalog-availability { display:inline-flex; align-items:center; gap:6px; color:#853a31; font-weight:650; }
+.catalog-availability[data-available="true"] { color:var(--accent-deep); }
+.catalog-availability::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+.catalog-detail-grid { display:grid; grid-template-columns:minmax(150px, 230px) minmax(0, 1fr); gap:clamp(24px, 5vw, 72px); padding-top:8px; align-items:start; }
+.catalog-detail-grid .catalog-cover-label { font-size:clamp(19px, 3vw, 34px); }
+.catalog-detail-copy > h1 { margin-bottom:6px; overflow-wrap:anywhere; }
+.catalog-author { color:var(--muted); font-size:18px; }
+.catalog-summary, .catalog-holdings { padding:20px 0; margin-top:18px; border-top:1px solid var(--line); }
+.catalog-summary > p { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.75; margin-top:8px; }
+.catalog-holdings .catalog-availability { margin-top:12px; }
+.catalog-holdings dl { display:grid; grid-template-columns:max-content 1fr; gap:8px 18px; margin:12px 0 18px; }
+.catalog-holdings dd { margin:0; overflow-wrap:anywhere; }
+.catalog-holdings dt { color:var(--muted); }
+.catalog-loans { border-top:1px solid var(--line); }
+.catalog-loans .loan-row { border-bottom:1px solid var(--line); margin:0; padding:15px 0; background:none; border-radius:0; }
+.loan-summary { display:flex; align-items:flex-start; gap:16px; }
+.loan-summary .catalog-cover { width:54px; flex:none; }
+.loan-summary .catalog-cover-label { font-size:11px; }
+.loan-summary p { margin:4px 0; }
+.catalog-loans .badge { background:transparent; border:0; padding-inline:0; color:var(--accent-deep); font-weight:600; }
+.catalog-loans .badge.missed { color:#853a31; }
+
+@container library-shell (min-width: 820px) {
+  .catalog-columns:has(#library-recommendations:not([hidden]) > section) { grid-template-columns:minmax(0, 1fr) minmax(250px, 30%); grid-template-areas:"results recommendations"; gap:28px; }
+  #library-recommendations .ai-book-grid { grid-template-columns:1fr; }
+}
+@media (max-width: 540px) {
+  .catalog-row { grid-template-columns:60px minmax(0,1fr); gap:8px 14px; }
+  .catalog-row h2 { font-size:20px; }
+  .catalog-stock { grid-column:2; }
+  .catalog-stock p { display:inline-block; margin:5px 9px 0 0; }
+  .catalog-detail-grid { grid-template-columns:1fr; gap:16px; }
+  .catalog-detail-grid .catalog-cover { width:min(145px, 50%); }
+  #library-tabs { gap:9px; }
+  #library-tabs button { padding-inline:2px; }
+  .catalog-loans .loan-row { gap:10px; }
+}

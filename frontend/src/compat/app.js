@@ -25,7 +25,7 @@ const asMinutes = (clock) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice
 const clockText = (value) => String(Math.floor(value / 60)).padStart(2, '0') + ':' + String(value % 60).padStart(2, '0');
 const timeFormat = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const dayFormat = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', month: 'long', day: 'numeric', weekday: 'short' });
-const state = { page: 'seats', user: null, floors: [], results: null, selected: null, loading: true };
+const state = { page: 'home', user: null, floors: [], results: null, selected: null, loading: true };
 let availabilityRequest;
 let queryTimer;
 let toastTimer;
@@ -127,8 +127,8 @@ function renderNavigation() {
   $('topbar').hidden = !signedIn;
   shell.close();
   shell.sync();
-  const titles = { seats: '自习选座', rooms: '预约研讨间', mine: '我的预约', forum: '图书馆论坛', admin: '值班管理', library: '馆藏与借阅', scan: '座位签到', operations:'通知与待办',calendar:'开放日历',circulation:'馆藏运营',service:'候补与工单',reports:'运营报告' };
-  $('breadcrumb').textContent = titles[state.page];
+  const titles = { home: '首页', seats: '自习选座', rooms: '预约研讨间', mine: '我的预约', forum: '图书馆论坛', admin: '值班管理', library: '馆藏与借阅', scan: '座位签到', operations:'通知与待办',calendar:'开放日历',circulation:'馆藏运营',service:'候补与工单',reports:'运营报告' };
+  $('breadcrumb').textContent = state.bookId && state.page === 'library' ? '图书详情' : titles[state.page];
   document.title = (signedIn ? titles[state.page] : '欢迎回来') + ' · 内厂学习空间';
   const isWorkspace = state.page === 'seats' || state.page === 'rooms';
   $('workspace').hidden = !signedIn || !isWorkspace;
@@ -158,14 +158,13 @@ function renderNavigation() {
   }
   if (isWorkspace) {
     $('page-title').textContent = kind() === 'seat' ? '自习选座' : '预约研讨间';
-    $('page-description').textContent = kind() === 'seat' ? '找到适合你的座位，把时间留给专注。' : '为共同的想法，留一个讨论的空间。';
     renderMap();
     renderInspector();
     if (!currentResults()) scheduleQuery(0);
   } else if (state.page === 'forum') {
     void community.render(state.postId);
   } else if (state.page === 'library') {
-    void library.render();
+    library.navigate(state.bookId, state.catalogQuery, state.catalogTab);
   } else if (state.page === 'scan') {
     void renderScan();
   } else if (['mine','admin'].includes(state.page)) {
@@ -174,7 +173,7 @@ function renderNavigation() {
   }
 }
 function route() {
-  const target = location.hash.slice(1).replace(/^\//, '');
+  const [target, search] = location.hash.slice(1).replace(/^\//, '').split('?');
   if (target.startsWith('checkin/')) {
     state.scanToken = target.slice('checkin/'.length);
     state.page = 'scan';
@@ -182,19 +181,24 @@ function route() {
     return;
   }
   const discussion = /^forum\/(\d+)$/.exec(target);
+  const book = /^library\/books\/(\d+)$/.exec(target);
   state.postId = discussion ? Number(discussion[1]) : undefined;
-  const page = discussion ? 'forum' : ['seats', 'rooms', 'mine', 'admin', 'forum', 'library','operations','calendar','circulation','service','reports'].includes(target) ? target : 'seats';
-  const enteringLibrary = page === 'library' && state.page !== page;
+  state.bookId = book ? Number(book[1]) : undefined;
+  state.catalogQuery = target === 'library' ? new URLSearchParams(search).get('q') : null;
+  state.catalogTab = target === 'library/loans' ? 'loans' : (target === 'library/catalog' || state.catalogQuery !== null ? 'catalog' : undefined);
+  const page = discussion ? 'forum' : book || state.catalogTab ? 'library' : ['home','seats', 'rooms', 'mine', 'admin', 'forum', 'library','operations','calendar','circulation','service','reports'].includes(target) ? target : 'home';
+  const changed = state.page !== page;
   if (state.page !== page) message($('booking-message'), '');
   state.page = page;
   renderNavigation();
-  if (enteringLibrary && state.user) window.scrollTo({ top: 0 });
+  if (changed && page !== 'forum' && state.user) window.scrollTo({ top: 0 });
 }
 function position(item, pending) {
   const code = escape(item.code);
   const stateName = pending ? 'pending' : item.state;
   const isRoom = item.kind === 'room';
-  const body = isRoom ? '<strong>' + code + '</strong><span>2–' + item.capacity + ' 人</span>' : code;
+  const detail = stateName === 'available' || stateName === 'pending' ? '' : '<small>' + seatMessages[stateName] + '</small>';
+  const body = isRoom ? '<strong>' + code + '</strong><span>2–' + item.capacity + ' 人</span>' + detail : '<span>' + code + '</span>' + detail;
   return '<button type="button" class="position ' + (isRoom ? 'room ' : '') + stateName + '" data-position="' + item.id +
     '" aria-label="' + code + '，' + seatMessages[stateName] + '" aria-pressed="' + (item.id === state.selected) + '">' + body + '</button>';
 }
