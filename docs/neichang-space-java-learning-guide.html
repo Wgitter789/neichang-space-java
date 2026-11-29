@@ -1,0 +1,2532 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="以实际源码讲解内厂学习空间 Java 版的技术栈、设计、事务、认证与完整业务实现。"><title>内厂学习空间 Java 版技术与实现学习手册</title><style>
+:root{--bg:#f5f6f4;--paper:#fff;--ink:#263445;--muted:#6b7785;--nav:#142c3c;--accent:#176e62;--line:#dce3e7;--soft:#edf4f1;--code:#eef1f4}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:28px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.88 -apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif}a{color:var(--accent);text-underline-offset:3px}a:hover{color:#104e46}button,input{font:inherit}.sidebar{position:fixed;inset:0 auto 0 0;width:286px;background:var(--nav);color:#e2eaf0;display:flex;flex-direction:column;z-index:5}.brand{padding:29px 24px 20px;border-bottom:1px solid #ffffff17}.brand strong{display:block;font-size:20px;letter-spacing:.06em;color:#fff}.brand span{font-size:12px;color:#b2c5cd}.search{margin:18px 18px 12px;padding:9px 12px;border:1px solid #ffffff30;border-radius:7px;color:#f3f7f9;background:#ffffff0a;min-width:0}.search::placeholder{color:#b2c5cd}.toc{overflow:auto;padding:0 12px 24px;flex:1}.toc a{display:block;padding:9px 12px;color:#cedce2;text-decoration:none;border-radius:6px;font-size:13px;line-height:1.6;margin:2px 0}.toc a:hover,.toc a.active{background:#ffffff12;color:#fff}.toc a.active{box-shadow:inset 3px 0 #73c4ae}.nav-foot{padding:15px 24px;font-size:11px;color:#b2c5cd;border-top:1px solid #ffffff17}.page{margin-left:286px;padding:38px clamp(22px,5vw,76px) 70px}.document{max-width:1050px;margin:auto;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 9px 35px #182d3c05;padding:clamp(28px,4vw,64px)}.toolbar{display:flex;justify-content:space-between;gap:18px;align-items:center;margin-bottom:36px;font-size:12px;color:var(--muted)}.toolbar button,.mobile-toggle{border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);padding:7px 13px;cursor:pointer}.eyebrow{font-size:12px;font-weight:650;letter-spacing:.12em;color:var(--accent);margin:0 0 14px}h1{font-size:clamp(27px,3vw,42px);line-height:1.45;letter-spacing:-.035em;margin:0 0 20px;color:#152f41;font-weight:720}h2{font-size:26px;line-height:1.5;margin:62px 0 22px;padding-top:29px;border-top:1px solid var(--line);color:#142d3e;letter-spacing:-.02em}h3{font-size:19px;line-height:1.6;margin:31px 0 12px;color:#213c4d;font-weight:650}p{margin:14px 0}strong{font-weight:650}.metadata{font-size:13px!important;line-height:1.9;color:var(--muted);margin-bottom:24px}.intro p{font-size:17px}.stats{display:flex;flex-wrap:wrap;gap:26px;padding:18px 0 22px;margin:26px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.stats span{font-size:12px;color:var(--muted)}.stats b{font-size:23px;color:var(--accent);margin-right:5px;font-weight:650}.reading-path{background:var(--soft);padding:17px 20px;border-radius:7px;font-size:14px;color:#2c554b;line-height:1.85}.reading-path a{white-space:nowrap}.table-wrap{overflow:auto;margin:22px 0;border:1px solid var(--line);border-radius:7px}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.8}th,td{text-align:left;padding:12px 15px;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{background:#edf2f3;color:#263e4d;font-weight:650}tr:last-child td{border-bottom:0}tbody tr:nth-child(even){background:#fafbfa}td:first-child{min-width:115px}table code{font-size:12px}code{font-family:Consolas,'Cascadia Code','SFMono-Regular',monospace;font-size:.88em;background:var(--code);border-radius:4px;padding:2px 5px;overflow-wrap:anywhere;color:#254a61}pre{background:#142d3e;color:#e9f1f6;border-radius:8px;margin:22px 0;padding:42px 21px 21px;overflow:auto;line-height:1.75;position:relative}pre:before{content:attr(data-language);position:absolute;left:21px;top:11px;font-size:10px;letter-spacing:.1em;color:#9fbbc8;text-transform:uppercase}pre code{padding:0;background:transparent;color:inherit;font-size:13px;overflow-wrap:normal;white-space:pre}ul,ol{padding-left:25px}li{margin:8px 0}li::marker{color:var(--accent)}.architecture{display:grid;gap:14px;max-width:560px;margin:25px auto;padding:9px 0}.architecture>div{background:#f5f8f8;border:1px solid #d4e2e4;border-radius:7px;padding:12px 20px;text-align:center;position:relative}.architecture>div:not(:last-child):after{content:'';position:absolute;width:8px;height:8px;border-right:2px solid #84a8a3;border-bottom:2px solid #84a8a3;transform:rotate(45deg);bottom:-12px;left:calc(50% - 4px)}.architecture strong{display:block;color:#194839}.architecture span{display:block;font-size:13px;color:var(--muted)}.end-note{padding:23px;margin:35px 0 0;background:var(--soft);border-radius:8px;color:#31564d}.mobile-toggle{display:none}.back-top{position:fixed;right:22px;bottom:20px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 14px;box-shadow:0 2px 14px #142d3e10;text-decoration:none;font-size:13px}.footer-note{max-width:1050px;margin:24px auto;text-align:center;color:var(--muted);font-size:12px}.progress{position:fixed;left:286px;right:0;top:0;height:3px;z-index:10;background:transparent}.progress i{display:block;height:100%;width:0;background:#369a84}.skip{position:absolute;left:-9999px}.skip:focus{left:15px;top:8px;z-index:100;background:white;padding:10px}
+@media(min-width:1500px){.document{padding:64px 75px}}@media(max-width:1080px){.sidebar{width:248px}.page{margin-left:248px;padding:24px}.progress{left:248px}.document{padding:32px}h2{font-size:23px}}@media(max-width:760px){body{font-size:15px}.sidebar{transform:translateX(-100%);width:286px;transition:transform .18s}.nav-open .sidebar{transform:translateX(0)}.page{margin-left:0;padding:14px 10px 55px}.document{padding:23px 18px;border-radius:8px}.toolbar{margin-bottom:23px;flex-wrap:wrap}.mobile-toggle{display:inline-block}.progress{left:0}h2{font-size:23px;margin-top:43px}h3{font-size:18px}.stats{gap:18px}.stats b{font-size:20px}th,td{padding:10px;min-width:125px}.toc a{font-size:14px}.back-top{right:14px;bottom:12px}.nav-open:after{content:'';position:fixed;inset:0;background:#132d3e55;z-index:4}.metadata{font-size:12px!important}.intro p{font-size:15px}.reading-path a{white-space:normal}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sidebar{transition:none}}@media print{body{background:#fff;font-size:10pt;line-height:1.65}.sidebar,.toolbar,.back-top,.progress,.footer-note{display:none!important}.page{margin:0;padding:0}.document{border:0;box-shadow:none;padding:0;max-width:none}.stats{margin:15px 0;padding:10px 0}.reading-path{display:none}h1{font-size:25pt}h2{font-size:17pt;margin-top:27px;break-after:avoid}h3{font-size:12pt;break-after:avoid}p,li{orphans:3;widows:3}table{font-size:9pt}thead{display:table-header-group}tr{break-inside:avoid}th,td{padding:7px}.table-wrap{overflow:visible;border:0;border-radius:0}pre{white-space:pre-wrap;background:#f0f3f5!important;color:#152d3d!important;break-inside:avoid;padding:24px 13px 13px}pre code{white-space:pre-wrap;font-size:8.5pt;color:#152d3d}a{color:inherit;text-decoration:none}.architecture{break-inside:avoid}.end-note{break-inside:avoid}.document>h1{margin-top:0}}
+
+.toc a[hidden]{display:none}
+</style></head>
+<body id="top"><a class="skip" href="#guide-main">跳到手册正文</a><div class="progress" aria-hidden="true"><i></i></div>
+<aside class="sidebar" aria-label="手册目录"><div class="brand"><strong>内厂学习空间</strong><span>JAVA 版 · 技术与实现学习手册</span></div><input id="toc-search" class="search" type="search" placeholder="筛选章节，例如：事务、Vue" aria-label="筛选目录章节"><nav class="toc"><a href="#chapter-1">1 项目到底包含什么</a>
+<a href="#chapter-2">2 技术栈以及各自的职责</a>
+<a href="#chapter-3">3 整体设计和源码地图</a>
+<a href="#chapter-4">4 Maven 和应用启动是怎样工作的</a>
+<a href="#chapter-5">5 项目中常见注解逐个理解</a>
+<a href="#chapter-6">6 一次请求从页面到数据库</a>
+<a href="#chapter-7">7 数据库先看关系 再看字段</a>
+<a href="#chapter-8">8 MyBatis 在本项目中怎样执行 SQL</a>
+<a href="#chapter-9">9 事务 行锁 幂等分别解决什么</a>
+<a href="#chapter-10">10 重复提交与三套幂等机制</a>
+<a href="#chapter-11">11 登录 JWT 与权限检查</a>
+<a href="#chapter-12">12 注册 找回密码与验证码</a>
+<a href="#chapter-13">13 个人资料与头像怎样上传</a>
+<a href="#chapter-14">14 资源目录 可用性与时间区间</a>
+<a href="#chapter-15">15 预约创建 签到 取消与自动结算</a>
+<a href="#chapter-16">16 开放日历 原子改约与提前结束</a>
+<a href="#chapter-17">17 二维码签到如何实现</a>
+<a href="#chapter-18">18 馆藏借阅的完整闭环</a>
+<a href="#chapter-19">19 单册条码 库存与流转历史</a>
+<a href="#chapter-20">20 图书候补与预约候补</a>
+<a href="#chapter-21">21 站内通知 待办和定时提醒</a>
+<a href="#chapter-22">22 论坛 举报与软删除</a>
+<a href="#chapter-23">23 工单 申诉与进度时间线</a>
+<a href="#chapter-24">24 CSV 批量导入怎样保证整批一致</a>
+<a href="#chapter-25">25 运营报告的口径与实现</a>
+<a href="#chapter-26">26 设备借用兼容模块为什么独立存在</a>
+<a href="#chapter-27">27 前端采用 Vue 与旧交互并存的设计</a>
+<a href="#chapter-28">28 页面请求 状态与交互细节</a>
+<a href="#chapter-29">29 开发运行 构建与部署形式</a>
+<a href="#chapter-30">30 配置 密钥与数据库迁移</a>
+<a href="#chapter-31">31 测试覆盖与本次核验结果</a>
+<a href="#chapter-32">32 接口定位速查</a>
+<a href="#chapter-33">33 推荐的源码阅读与动手顺序</a>
+<a href="#chapter-34">34 常见疑问和故障定位</a>
+<a href="#chapter-35">35 现有设计的取舍与后续改进</a>
+<a href="#chapter-36">36 术语与官方参考</a></nav><div class="nav-foot">36 个章节 · 核对至 Flyway V8<br>2026 年 11 月 23 日</div></aside>
+<main class="page" id="guide-main"><article class="document"><div class="toolbar"><span>neichang-space-java / 入门学习文档</span><div><button class="mobile-toggle" aria-expanded="false">目录</button> <button id="print-guide">打印或另存为 PDF</button></div></div><p class="eyebrow">从一个请求 理解整个项目</p><h1>内厂学习空间 Java 版技术与实现学习手册</h1><div class="intro">
+<p class="metadata">适用项目：<code>neichang-space-java</code>　｜　代码核对日期：2026 年 11 月 23 日　｜　阅读对象：正在学习 JavaWeb、Spring Boot 和 MySQL 的初学者</p>
+<p>本项目把空间预约、馆藏借阅、论坛和日常运营放进同一个 Web 应用。它的主要结构是：Vue 页面通过 HTTP 调用 Spring Boot，Java 服务校验身份和业务规则，MyBatis 执行 SQL，MySQL 保存业务数据。预约冲突、图书库存、重复提交等问题主要依靠数据库事务、行锁、唯一约束和状态检查解决。</p>
+<p>这份手册按“概念是什么—项目为什么用—代码怎样实现—容易误解什么”的顺序展开。先读第 1—7 章建立整体认识，再读预约与馆藏流程，最后学习事务、兼容模块与工程改进。文中的 JSON、SQL 和时间例子只用于解释；带“简化示意”的代码不是要求直接替换现有实现。</p>
+</div><div class="stats"><span><b>36</b>章节</span><span><b>35</b>组对照表</span><span><b>2.4万</b>中文字</span><span><b>源码</b>方法与行号索引</span></div><div class="reading-path"><strong>建议路线</strong><br><a href="#chapter-3">整体设计</a> → <a href="#chapter-6">请求全流程</a> → <a href="#chapter-15">预约闭环</a> → <a href="#chapter-18">借阅闭环</a> → <a href="#chapter-9">事务与并发</a> → <a href="#chapter-33">动手练习</a></div><h2 id="chapter-1">1 项目到底包含什么</h2>
+<h3 id="topic-1">1.1 从用户任务认识系统</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>业务区域</th>
+<th>读者或工作人员要做什么</th>
+<th>核心后端类</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>账号与资料</td>
+<td>登录、注册、重设密码、退出、改名、裁剪头像</td>
+<td><code>AuthService</code>、<code>AccountService</code>、<code>Actors</code></td>
+</tr>
+<tr>
+<td>空间预约</td>
+<td>查询座位与研讨间、预约、取消、签到、改约、提前结束</td>
+<td><code>BookingService</code>、<code>DailyService</code>、<code>CalendarService</code></td>
+</tr>
+<tr>
+<td>空间管理</td>
+<td>关闭位置、处理预约、归档恢复、生成桌贴二维码</td>
+<td><code>ManagementService</code></td>
+</tr>
+<tr>
+<td>馆藏借阅</td>
+<td>查书、申请、取书、续借、申请归还、工作人员确认</td>
+<td><code>LibraryService</code>、<code>CopyService</code></td>
+</tr>
+<tr>
+<td>馆藏运营</td>
+<td>管理单册、条码核验、待上架、异常处理、CSV 导入</td>
+<td><code>CopyService</code>、<code>ImportService</code></td>
+</tr>
+<tr>
+<td>论坛</td>
+<td>帖子、回复、公告、举报、审核、删除与恢复</td>
+<td><code>CommunityService</code></td>
+</tr>
+<tr>
+<td>持续运营</td>
+<td>图书候补、预约候补、通知、工单、申诉、报告</td>
+<td><code>WaitlistService</code>、<code>SpaceWaitlistService</code>、<code>TicketService</code>、<code>ReportService</code></td>
+</tr>
+<tr>
+<td>设备契约兼容</td>
+<td>对接根目录设备借用 v1 接口，单独账号与设备流程</td>
+<td><code>contract</code> 包</td>
+</tr>
+</tbody>
+</table></div>
+<p>研讨间预约里的 <code>people</code> 代表人数，不代表已实现团队成员邀请、逐人确认或逐人签到。当前预约主要归属于一个发起账号。早期产品设计里的一些团队功能没有对应实现。</p>
+<h3 id="topic-2">1.2 三种信息必须分开看</h3>
+<p>项目根目录的设计文档描述产品构想；README 描述阶段性交付；源码和数据库迁移描述当前实现。三者可能随着迭代出现时间差。</p>
+<p>例如 README 末尾仍把“每册条码”和部分工作人员能力写作后续工作，但 <code>V5—V8</code>、<code>CopyService</code> 和相关控制器已经实现这些功能；README 中“后续新增 V4”等文字也已过时，当前迁移最高是 V8，下一次正常追加应从 V9 开始。本手册按当前源码解释这些内容。</p>
+<h3 id="topic-3">1.3 先明确应用规模</h3>
+<p>这是以本地部署为主要运行方式的单体应用。单体表示多个业务模块在一个 Spring Boot 进程里运行，共用一个业务数据库，并不表示业务只写在一个类里。项目已经按 Controller、Service 和数据访问职责拆分，但多数学习空间类放在同一个 Java 包中。</p>
+<p>当前没有接入 Redis、消息队列、微服务注册中心或 AI Agent。候补依靠 Spring 定时任务和数据库表，不依靠消息中间件。短信与邮件有 Webhook 接口，但本地默认展示演示验证码，不能把演示成功理解成供应商真实投递成功。</p>
+<h2 id="chapter-2">2 技术栈以及各自的职责</h2>
+<h3 id="topic-4">2.1 配置中能够确认的版本</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>技术</th>
+<th>项目中的版本依据</th>
+<th>在这里解决的问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java</td>
+<td><code>pom.xml</code> 指定 21；本机说明记录 Microsoft OpenJDK 21.0.13.1</td>
+<td>编译并运行后端，使用 record、现代集合和时间 API</td>
+</tr>
+<tr>
+<td>Spring Boot</td>
+<td>父 POM 为 4.1.3</td>
+<td>管理依赖、启动应用、自动配置 Web 和数据访问基础设施</td>
+</tr>
+<tr>
+<td>Spring MVC</td>
+<td><code>spring-boot-starter-webmvc</code>，版本随 Boot 管理</td>
+<td>接收 HTTP、映射接口、绑定参数、输出 JSON</td>
+</tr>
+<tr>
+<td>Spring Security</td>
+<td>OAuth2 Resource Server starter，版本随 Boot 管理</td>
+<td>校验 Bearer JWT、建立当前请求身份、安全响应头</td>
+</tr>
+<tr>
+<td>MyBatis Spring Boot Starter</td>
+<td>4.0.0</td>
+<td>将 Mapper 调用转换为参数化 SQL 和结果映射</td>
+</tr>
+<tr>
+<td>MySQL</td>
+<td>项目运行说明记录本机 8.0.46；连接 URL 面向本机 MySQL</td>
+<td>保存持久业务数据，提供事务、锁、约束和索引</td>
+</tr>
+<tr>
+<td>MySQL Connector/J</td>
+<td>runtime 依赖，具体版本由父 POM 管理</td>
+<td>让 Java 通过 JDBC 协议访问 MySQL</td>
+</tr>
+<tr>
+<td>Flyway</td>
+<td>Boot starter 加 <code>flyway-mysql</code>，已存在 V1—V8</td>
+<td>按顺序维护数据库结构及迁移数据</td>
+</tr>
+<tr>
+<td>Bouncy Castle</td>
+<td>1.83</td>
+<td>校验从旧版迁移过来的 scrypt 密码哈希</td>
+</tr>
+<tr>
+<td>ZXing</td>
+<td>javase 3.5.3</td>
+<td>把座位签到链接编码为 PNG 二维码</td>
+</tr>
+<tr>
+<td>Vue</td>
+<td>3.5.46</td>
+<td>页面组件、响应式视图、头像裁剪器和新运营页面</td>
+</tr>
+<tr>
+<td>Vue Router</td>
+<td>4.6.5</td>
+<td>提供 Hash Router 外壳；旧模块仍解析 hash 切换页面</td>
+</tr>
+<tr>
+<td>Pinia</td>
+<td>3.0.4</td>
+<td>管理当前标签页使用的登录令牌</td>
+</tr>
+<tr>
+<td>TypeScript</td>
+<td>6.0.3</td>
+<td>为 TS 和 Vue 代码提供静态检查</td>
+</tr>
+<tr>
+<td>Vite</td>
+<td>8.3.8</td>
+<td>前端开发服务器、API 代理、生产静态资源打包</td>
+</tr>
+<tr>
+<td>vue-tsc</td>
+<td>声明为 <code>^3.3.14</code></td>
+<td>在不输出 JS 的情况下检查 Vue 和 TS 类型</td>
+</tr>
+<tr>
+<td>Maven</td>
+<td>本机启动脚本固定调用 Maven 3.9.9</td>
+<td>解析依赖、编译、测试、打 JAR</td>
+</tr>
+<tr>
+<td>测试</td>
+<td>JUnit、Spring Boot Test、MockMvc、Node 内置 test runner</td>
+<td>验证接口业务和前端纯逻辑</td>
+</tr>
+</tbody>
+</table></div>
+<p>这里列的是项目固定配置或已有运行说明，不是“最新版本推荐”。被父 POM 管理的依赖，不应凭 starter 名称推测其精确底层版本。要核对完整传递依赖，可以在配置好本机环境后运行 Maven 的 <code>dependency:tree</code>。</p>
+<h3 id="topic-5">2.2 为什么需要这么多层</h3>
+<p>以“借一本书”为例：Vue 展示按钮，浏览器 Fetch 发送申请，Spring MVC 找到处理方法，Spring Security 判断请求是否有有效令牌，Service 判断用户是否已借满，MyBatis 执行 SQL，Connector/J 把请求发给 MySQL，MySQL 通过锁和事务保证单册不会重复分配。</p>
+<p>这些工具分工不同。MyBatis 不负责决定“一个人最多借三本”；Vue 不负责保证库存不会超借；JWT 不负责保存预约记录；Maven 不会在用户每次点击页面时参与业务。</p>
+<h3 id="topic-6">2.3 几组入门时常混淆的名字</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>名称</th>
+<th>含义</th>
+<th>项目里的对应物</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JDK / JVM</td>
+<td>JDK 提供开发工具；JVM 执行编译后的 Java 字节码</td>
+<td>JDK 21、<code>java -jar</code></td>
+</tr>
+<tr>
+<td>Spring / Spring Boot</td>
+<td>Spring 提供容器与基础能力；Boot 简化装配和启动</td>
+<td><code>@Service</code>、<code>@Bean</code>、启动类、starters</td>
+</tr>
+<tr>
+<td>JDBC / MyBatis / MySQL</td>
+<td>数据库访问规范、SQL 映射框架、数据库服务</td>
+<td>Connector/J、<code>SqlMapper</code>、本机数据库</td>
+</tr>
+<tr>
+<td>Node / Vite / Vue</td>
+<td>JS 运行时、构建开发工具、页面框架</td>
+<td>npm 脚本、<code>vite.config.ts</code>、<code>.vue</code> 文件</td>
+</tr>
+<tr>
+<td>JSON / JWT</td>
+<td>数据表示格式、承载身份声明且可验签的令牌格式</td>
+<td>接口请求体、<code>Authorization</code> 请求头</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="chapter-3">3 整体设计和源码地图</h2>
+<h3 id="topic-7">3.1 分层设计</h3>
+<p>浏览器与 Java 服务之间通过 <code>/api</code> 接口交换数据。后端主要调用方向如下。</p>
+<div class="architecture"><div><strong>浏览器</strong><span>Vue 页面 · compat 交互 · Fetch</span></div><div><strong>HTTP 与身份入口</strong><span>Spring Security · Spring MVC · Controller</span></div><div><strong>业务层</strong><span>Service · 规则 · 事务 · 权限</span></div><div><strong>数据访问层</strong><span>Store · SqlMapper · JDBC</span></div><div><strong>MySQL</strong><span>业务表 · 索引 · 约束 · 行锁</span></div></div>
+<p>图中是逻辑分工，实际请求不是简单地“先跑完安全层再永久相信身份”。安全过滤器负责验签，Service 仍通过 <code>Actors</code> 检查学习空间会话和权限。</p>
+<h3 id="topic-8">3.2 目录应该怎样读</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>位置</th>
+<th>内容</th>
+<th>初学者的阅读目标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pom.xml</code></td>
+<td>Java 依赖与构建插件</td>
+<td>知道哪些库是显式声明，哪些随 Boot 管理</td>
+</tr>
+<tr>
+<td><code>src/main/java/cn/neichang/space/SpaceApplication.java</code></td>
+<td>启动入口、调度开关、Clock Bean</td>
+<td>看懂程序如何进入 Spring 容器</td>
+</tr>
+<tr>
+<td><code>*Controller.java</code></td>
+<td>HTTP 路径、方法、参数和响应</td>
+<td>把页面动作对应到 Java 方法</td>
+</tr>
+<tr>
+<td><code>*Service.java</code></td>
+<td>业务规则、状态更新和事务</td>
+<td>理解成功条件与拒绝原因</td>
+</tr>
+<tr>
+<td><code>Actors.java</code>、<code>Security.java</code></td>
+<td>当前身份、权限、JWT</td>
+<td>区分认证和授权</td>
+</tr>
+<tr>
+<td><code>Store.java</code>、<code>SqlMapper.java</code></td>
+<td>通用查询、写入、锁和 SQL Provider</td>
+<td>跟踪数据怎样进入数据库</td>
+</tr>
+<tr>
+<td><code>src/main/resources/application.yml</code></td>
+<td>服务端口、数据库、环境变量</td>
+<td>理解本机环境怎样注入</td>
+</tr>
+<tr>
+<td><code>src/main/resources/db/migration/</code></td>
+<td>V1—V8 迁移</td>
+<td>看清数据库最终结构从何而来</td>
+</tr>
+<tr>
+<td><code>resources.json</code>、<code>content-categories.json</code></td>
+<td>资源目录、内容分类</td>
+<td>区分配置数据与用户业务数据</td>
+</tr>
+<tr>
+<td><code>frontend/src/api.ts</code>、<code>session.ts</code></td>
+<td>请求和令牌</td>
+<td>看懂前端怎样带上登录身份</td>
+</tr>
+<tr>
+<td><code>frontend/src/compat/</code></td>
+<td>保留的命令式交互</td>
+<td>追踪旧页面实际事件绑定</td>
+</tr>
+<tr>
+<td><code>frontend/src/components/</code></td>
+<td>页面模板与新组件</td>
+<td>学习模板、响应式状态和事件</td>
+</tr>
+<tr>
+<td><code>src/test/java/</code>、<code>frontend/tests/</code></td>
+<td>集成测试、前端逻辑测试</td>
+<td>看具体边界怎样被验证</td>
+</tr>
+<tr>
+<td><code>scripts/</code></td>
+<td>本机初始化、构建、运行、备份、迁移</td>
+<td>理解开发与交付全过程</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>src/main/resources/static/assets</code> 是构建产物。学习或修改前端时应看 <code>frontend/src</code>；直接改压缩后的 JS，下次构建就会被覆盖。</p>
+<h3 id="topic-9">3.3 这不是教科书式的完整 DTO 分层</h3>
+<p>学习空间主模块大量使用 <code>Map&lt;String,Object&gt;</code> 表示请求、SQL 行和响应，通过 <code>Api.text</code>、<code>Api.number</code> 等方法手动校验。<code>Store</code> 接受服务端写好的 SQL，再交给通用 Mapper。</p>
+<p>因此不应在介绍中写“使用实体类加 DTO 加 Mapper XML 的标准架构”。本项目主模块没有按这种方式全面实现。<code>contract</code> 包反而使用了较明确的 record、enum、查询类型与专用 Mapper，是对照学习类型设计的好材料。</p>
+<h2 id="chapter-4">4 Maven 和应用启动是怎样工作的</h2>
+<h3 id="topic-10">4.1 POM 中的四个关键部分</h3>
+<p>父节点 <code>spring-boot-starter-parent</code> 统一管理一组兼容的依赖与构建默认值；<code>java.version=21</code> 声明目标 Java 版本；<code>dependencies</code> 表示项目需要哪些库；<code>spring-boot-maven-plugin</code> 负责把应用处理成可执行的 Spring Boot JAR。</p>
+<p><code>runtime</code> 表示运行时需要，例如数据库驱动；<code>test</code> 表示只供测试代码使用，例如 Spring Boot Test。只写了一个 starter 不代表系统只有这一份 JAR，Maven 还会解析它依赖的其他库，这叫传递依赖。</p>
+<p>项目声明了 validation starter，但目前多数接口没有用专用 DTO 配合 <code>@Valid</code>、<code>@NotBlank</code> 等注解完成自动校验。实际校验主要仍在 <code>Api</code> 和 Service 中。安装依赖与真正使用其功能是两件事。</p>
+<h3 id="topic-11">4.2 main 方法后面发生什么</h3>
+<pre data-language="java"><code class="language-java">@SpringBootApplication
+@EnableScheduling
+public class SpaceApplication {
+  public static void main(String[] args) {
+    SpringApplication.run(SpaceApplication.class, args);
+  }
+
+  @Bean
+  Clock clock() {
+    return Clock.systemUTC();
+  }
+}
+</code></pre>
+<p><code>SpringApplication.run</code> 启动容器，读取配置，发现 Controller、Service、Repository、Mapper 和配置类，并装配依赖。Web 服务、数据库访问和 Flyway 等基础设施随后按配置准备好。Flyway 的迁移要在依赖数据库结构的初始化逻辑之前完成。</p>
+<p><code>Bootstrap</code> 实现 <code>ApplicationRunner</code>，启动时从 <code>resources.json</code> 给数据库插入资源行。<code>INSERT IGNORE</code> 让已有主键保持不变。在演示模式且用户表为空时，才创建学习空间演示用户。它不会因为每次重启而把已有用户全部重置。</p>
+<p>资源表的 <code>metadata</code> 不是当前资源展示的唯一来源：<code>Catalog</code> 在启动时把 JSON 目录读入内存，查询服务主要使用这份目录；数据库资源行也承担预约加锁的稳定对象。仅手动修改数据库 metadata，未必会改变页面上由 Catalog 提供的资源信息。</p>
+<h3 id="topic-12">4.3 构造器注入是什么</h3>
+<pre data-language="java"><code class="language-java">BookingService(Store db, Catalog catalog, Clock clock,
+               CalendarService calendar, OperationsSupport ops) {
+  this.db = db;
+  this.catalog = catalog;
+  this.clock = clock;
+  this.calendar = calendar;
+  this.ops = ops;
+}
+</code></pre>
+<p>你没有在每个 Controller 里 <code>new BookingService(...)</code>。Spring 创建这些对象，并把所需对象传入构造器，这叫依赖注入。容器管理的对象称为 Bean。</p>
+<p>这种写法让依赖清晰，也便于测试中替换时间来源。当前大部分业务从注入的 <code>Clock</code> 读取时间，但 <code>Actors.current()</code> 的令牌有效期检查仍直接调用 <code>System.currentTimeMillis()</code>，所以还不能说所有时间判断都已完全可替换。</p>
+<h2 id="chapter-5">5 项目中常见注解逐个理解</h2>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>注解</th>
+<th>它做什么</th>
+<th>本项目示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@SpringBootApplication</code></td>
+<td>启动配置、自动配置和组件扫描的组合入口</td>
+<td><code>SpaceApplication</code></td>
+</tr>
+<tr>
+<td><code>@Configuration</code></td>
+<td>声明配置类</td>
+<td><code>Security</code></td>
+</tr>
+<tr>
+<td><code>@Bean</code></td>
+<td>把方法返回值交给容器管理</td>
+<td>Clock、JWT 编解码器、安全过滤链</td>
+</tr>
+<tr>
+<td><code>@Component</code></td>
+<td>声明普通容器组件</td>
+<td><code>Catalog</code>、<code>Bootstrap</code></td>
+</tr>
+<tr>
+<td><code>@Service</code></td>
+<td>标记业务服务组件</td>
+<td><code>BookingService</code>、<code>CopyService</code></td>
+</tr>
+<tr>
+<td><code>@Repository</code></td>
+<td>标记数据访问组件</td>
+<td><code>Store</code></td>
+</tr>
+<tr>
+<td><code>@Mapper</code></td>
+<td>让 MyBatis 为接口创建映射代理</td>
+<td><code>SqlMapper</code>、<code>GearMapper</code></td>
+</tr>
+<tr>
+<td><code>@RestController</code></td>
+<td>控制器方法通常把返回值写成响应体</td>
+<td>各业务 Controller</td>
+</tr>
+<tr>
+<td><code>@RequestMapping</code></td>
+<td>指定共同路径前缀等匹配条件</td>
+<td><code>/api</code>、<code>/api/space</code></td>
+</tr>
+<tr>
+<td><code>@GetMapping</code></td>
+<td>处理 GET 请求</td>
+<td>查询通知、馆藏、预约</td>
+</tr>
+<tr>
+<td><code>@PostMapping</code></td>
+<td>处理 POST 请求</td>
+<td>创建预约、签到、状态操作</td>
+</tr>
+<tr>
+<td><code>@PatchMapping</code></td>
+<td>处理部分更新请求</td>
+<td>兼容模块修改设备</td>
+</tr>
+<tr>
+<td><code>@RequestBody</code></td>
+<td>从 JSON 请求体反序列化参数</td>
+<td><code>Map&lt;String,Object&gt; body</code></td>
+</tr>
+<tr>
+<td><code>@RequestParam</code></td>
+<td>读取查询字符串</td>
+<td><code>?page=1&amp;size=10</code></td>
+</tr>
+<tr>
+<td><code>@PathVariable</code></td>
+<td>读取 URL 路径中的值</td>
+<td><code>/bookings/{id}</code> 的 id</td>
+</tr>
+<tr>
+<td><code>@RequestHeader</code></td>
+<td>读取 HTTP 请求头</td>
+<td><code>Idempotency-Key</code></td>
+</tr>
+<tr>
+<td><code>@AuthenticationPrincipal</code></td>
+<td>取当前安全上下文里的身份对象</td>
+<td>JWT、退出登录、设备身份</td>
+</tr>
+<tr>
+<td><code>@Value</code></td>
+<td>注入配置值</td>
+<td><code>app.demo</code>、<code>app.public-origin</code></td>
+</tr>
+<tr>
+<td><code>@Transactional</code></td>
+<td>在合适的代理调用边界创建或加入事务</td>
+<td><code>BookingService.reserve</code></td>
+</tr>
+<tr>
+<td><code>@EnableScheduling</code></td>
+<td>开启定时任务处理</td>
+<td>启动类</td>
+</tr>
+<tr>
+<td><code>@Scheduled</code></td>
+<td>周期执行一个方法</td>
+<td>预约结算、提醒、候补</td>
+</tr>
+<tr>
+<td><code>@RestControllerAdvice</code></td>
+<td>集中处理控制器层异常等</td>
+<td><code>Errors</code></td>
+</tr>
+<tr>
+<td><code>@ExceptionHandler</code></td>
+<td>指定异常到响应的处理逻辑</td>
+<td>数据冲突、参数异常</td>
+</tr>
+</tbody>
+</table></div>
+<p>注解不会代替业务规则。<code>@PostMapping</code> 只说明谁来处理请求，不能说明调用者是否有权操作别人的记录。<code>@Transactional</code> 也不会自动推断两个预约是否时间重叠。</p>
+<h2 id="chapter-6">6 一次请求从页面到数据库</h2>
+<h3 id="topic-13">6.1 用创建预约串起来</h3>
+<p>用户选中位置并确认后，旧交互模块 <code>compat/app.js</code> 组装请求：</p>
+<pre data-language="json"><code class="language-json">{
+  "resourceId": "替换成实际资源ID",
+  "floor": "界面筛选的楼层ID",
+  "date": "2026-11-24",
+  "start": "14:00",
+  "end": "15:30",
+  "people": 1,
+  "requestKey": "本次预约生成的稳定随机请求编号"
+}
+</code></pre>
+<p><code>floor</code> 是页面筛选信息，服务端真正的资源归属来自 <code>Catalog.resource(resourceId)</code>，不能靠客户端随便填写楼层改变位置归属。座位人数由服务端固定为 1；研讨间人数才从请求读取并校验。</p>
+<ol>
+<li><code>api.ts</code> 发出 <code>POST /api/bookings</code>，添加 JSON Content-Type 和 Bearer 令牌。</li>
+<li>Spring Security 校验 JWT；不满足认证条件的请求返回 401。</li>
+<li>Spring MVC 匹配 <code>BookingController.reserve</code>，把 JSON 转成 Map。</li>
+<li><code>actors.id()</code> 再核验数据库中的有效会话，取得实际用户 ID。</li>
+<li>Controller 调用 <code>BookingService.reserve</code>，事务代理建立事务。</li>
+<li>Service 解析参数，锁用户行和资源行，核验幂等编号、时间、关闭情况、候补与冲突。</li>
+<li><code>Store</code> 把 SQL 与参数交给 <code>SqlMapper</code>；MyBatis 通过 JDBC 连接访问 MySQL。</li>
+<li>插入预约、原计划结束时间和站内通知，成功后事务提交。</li>
+<li><code>view()</code> 组装页面需要的字段，<code>Api.created()</code> 返回 HTTP 201 与统一 JSON。</li>
+<li>前端拿到 <code>data</code>，关闭弹窗并转到“我的预约”。</li>
+</ol>
+<p>用户已经看到“可预约”后仍可能被拒绝，因为列表查询和点击提交之间可能有人先预约成功。列表是当时的观察，提交事务里的校验才是最终决定。</p>
+<h3 id="topic-14">6.2 响应为什么套一层</h3>
+<pre data-language="json"><code class="language-json">{
+  "code": "OK",
+  "message": "success",
+  "data": { "id": "预约ID", "status": "booked" },
+  "traceId": "一段UUID"
+}
+</code></pre>
+<p>HTTP 状态表示协议层处理结果，业务 <code>code</code> 帮助前端区分错误，<code>message</code> 是给用户的解释，<code>data</code> 承载结果。<code>api.ts</code> 成功时直接返回 <code>data</code>，所以页面代码不用每次写 <code>response.data.data</code>。</p>
+<p>目前 <code>traceId</code> 是响应时生成的 UUID。项目没有实现让这一编号贯穿过滤器、服务日志和数据库操作的完整链路追踪。不能仅因为响应里有 traceId 就宣称具备分布式追踪。</p>
+<h3 id="topic-15">6.3 错误怎样回到页面</h3>
+<pre data-language="java"><code class="language-java">throw new Api.Failure(409, "SEAT_CHANGED", "该位置已被预约");
+</code></pre>
+<p><code>Errors</code> 捕获业务异常并转换成统一响应。参数格式错误通常返回 400；未登录返回 401；没有权限返回 403；记录不存在返回 404；当前状态不能办理或资源冲突通常返回 409。</p>
+<p><code>DataIntegrityViolationException</code> 会被转换成冲突结果。未预期异常在服务端记录堆栈，前端只得到通用错误。前端请求层把非成功响应转换成带 <code>status</code> 和 <code>code</code> 的 Error，再由页面显示 <code>message</code>。</p>
+<h2 id="chapter-7">7 数据库先看关系 再看字段</h2>
+<h3 id="topic-16">7.1 业务数据地图</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>数据区域</th>
+<th>表</th>
+<th>关系与用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>身份</td>
+<td><code>users</code>、<code>auth_tokens</code>、<code>user_avatars</code></td>
+<td>用户有多个有效会话，头像按用户单独保存</td>
+</tr>
+<tr>
+<td>验证码</td>
+<td><code>verification_challenges</code>、<code>verification_locks</code></td>
+<td>一次验证码挑战及按账号/IP 串行限流</td>
+</tr>
+<tr>
+<td>资源与预约</td>
+<td><code>resources</code>、<code>bookings</code>、<code>closures</code>、<code>seat_tags</code>、<code>booking_checkins</code></td>
+<td>资源可被多次按时间预约；二维码和签到分开记录</td>
+</tr>
+<tr>
+<td>预约变更</td>
+<td><code>opening_events</code>、<code>booking_changes</code>、<code>booking_archives</code></td>
+<td>开放规则、改约历史、归档标记</td>
+</tr>
+<tr>
+<td>论坛</td>
+<td><code>forum_posts</code>、<code>forum_replies</code>、<code>forum_reports</code>、<code>forum_actions</code></td>
+<td>帖子有多条回复与举报；处理结果通知作者</td>
+</tr>
+<tr>
+<td>原预约反馈</td>
+<td><code>seat_feedback</code></td>
+<td>绑定一条本人预约的问题反馈</td>
+</tr>
+<tr>
+<td>馆藏</td>
+<td><code>library_books</code>、<code>library_copies</code>、<code>library_loans</code>、<code>copy_events</code></td>
+<td>书目有多册，借阅记录关联实际册，事件保留流转历史</td>
+</tr>
+<tr>
+<td>候补</td>
+<td><code>library_waitlist</code>、<code>space_waitlist</code></td>
+<td>等待书目单册或特定位置时段</td>
+</tr>
+<tr>
+<td>运营</td>
+<td><code>notifications</code>、<code>staff_permissions</code>、<code>operation_keys</code>、<code>admin_audit</code></td>
+<td>消息、职责授权、幂等快照、管理审计</td>
+</tr>
+<tr>
+<td>工单</td>
+<td><code>support_tickets</code>、<code>ticket_events</code></td>
+<td>一张工单有多条公开进度记录</td>
+</tr>
+<tr>
+<td>演示数据</td>
+<td><code>demo_content_batches</code>、<code>demo_content</code></td>
+<td>标识示例来源与归档批次，保留真实用户互动</td>
+</tr>
+<tr>
+<td>兼容域</td>
+<td>四张 <code>contract_*</code> 表</td>
+<td>设备账号、设备、借用、幂等记录，逻辑上独立</td>
+</tr>
+<tr>
+<td>旧版兼容</td>
+<td><code>seeded_days</code></td>
+<td>保留的旧版表，不是当前预约核心流程</td>
+</tr>
+</tbody>
+</table></div>
+<p>“有关系”不等于“每一处都定义了外键”。例如部分审计、资源关联由应用逻辑保持一致。是否存在数据库外键，要以具体 DDL 的 <code>FOREIGN KEY</code> 为准。</p>
+<h3 id="topic-17">7.2 三组最值得理解的一对多</h3>
+<p>一个用户可以有多条预约；一个书目可以有多册实体书；一张工单可以有多条处理记录。把它们拆表，是因为数量、生命周期和查询方式不同。</p>
+<p><code>library_books</code> 的《数据库原理》表示一本书的书目信息；<code>library_copies</code> 的某个条码表示馆里那一册实体书；<code>library_loans</code> 表示某位读者某一次借这册书。书名一样不代表同一册，借阅归还后也不会删除该次历史。</p>
+<h3 id="topic-18">7.3 主键 外键 唯一约束分别保护什么</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>约束</th>
+<th>本项目例子</th>
+<th>保护的业务事实</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主键</td>
+<td><code>bookings.id</code>、<code>users.id</code></td>
+<td>每条记录能够被唯一定位</td>
+</tr>
+<tr>
+<td>外键</td>
+<td>借阅的 <code>book_id</code> 指向书目</td>
+<td>不能引用不存在的被关联记录</td>
+</tr>
+<tr>
+<td>唯一约束</td>
+<td><code>users.account</code></td>
+<td>不允许重复账号</td>
+</tr>
+<tr>
+<td>联合唯一</td>
+<td><code>bookings(user_id,request_key)</code></td>
+<td>同一用户相同预约请求编号只保留一条</td>
+</tr>
+<tr>
+<td>唯一条码</td>
+<td><code>library_copies.barcode</code></td>
+<td>一个条码不能指向两册书</td>
+</tr>
+<tr>
+<td>消息联合唯一</td>
+<td><code>notifications(user_id,event_key)</code></td>
+<td>同一业务事件不给同一用户反复插通知</td>
+</tr>
+<tr>
+<td>CHECK</td>
+<td>设备数量 1—999、结束时间大于开始时间</td>
+<td>拦截部分不合法基础值</td>
+</tr>
+</tbody>
+</table></div>
+<p>数据库约束是最后一道数据保护，但不能代替全部业务校验。唯一键只能禁止相同值，不能直接禁止任意两个不同时间区间重叠。</p>
+<h3 id="topic-19">7.4 联合索引在实际查询里怎样发挥作用</h3>
+<p><code>booking_resource_time(resource_id,start_at,end_at)</code> 配合“某个资源是否有重叠预约”的查询。先用资源 ID 缩小范围，再按时间过滤。<code>booking_user_time</code> 用于检查本人同时段是否已预约。</p>
+<p>索引不是 SQL 写了三个条件就一定同时精准命中三列。遇到范围条件后，后续列的使用方式取决于执行计划；查询还有 status 条件，这些现有索引也不因此自动成为完整覆盖索引。学习时可以先对只读 SELECT 使用 <code>EXPLAIN</code>，观察 key、rows 和 Extra。</p>
+<h3 id="topic-20">7.5 生成列如何限制有效候补重复</h3>
+<p>图书候补中有这样的设计：</p>
+<pre data-language="sql"><code class="language-sql">active_user BIGINT GENERATED ALWAYS AS (
+  CASE WHEN status IN ('WAITING','OFFERED') THEN user_id ELSE NULL END
+) STORED,
+UNIQUE KEY waitlist_unique(book_id,active_user)
+</code></pre>
+<p>当候补有效时，把实际用户 ID 放进唯一键，禁止同一人对同一书目排两次有效队列；当候补已结束时，把生成值变成 NULL，MySQL 唯一索引可以保留多条含 NULL 的历史记录。</p>
+<p>空间候补采用同样思路，但唯一范围包括用户、资源、开始和结束时间。它防止完全相同的有效候补重复，不等于禁止用户填写任何相互重叠但不完全相同的候补时段。</p>
+<h3 id="topic-21">7.6 时间和字符编码</h3>
+<p>学习空间旧接口与大多数业务表以 UTC epoch 毫秒 BIGINT 保存时间；新 <code>/space</code> 接口要求带偏移的 ISO-8601 输入，输出 UTC <code>Z</code>。设备兼容表则使用 <code>DATETIME(6)</code> 并由 Java 转换成 UTC 的 LocalDateTime。两种表示不能直接混用。</p>
+<p>预约规则按 <code>Asia/Shanghai</code> 解释。<code>2026-11-24T14:00:00+08:00</code> 和 <code>2026-11-24T06:00:00Z</code> 是同一时刻。没有时区的 <code>2026-11-24T14:00:00</code> 不能满足扩展接口要求。</p>
+<p>多数文本表使用 utf8mb4，能存储常见中文和完整 Unicode 字符。<code>as_cs</code> 表示重音与大小写敏感；设备名称型号唯一约束所在表采用 <code>as_ci</code>，大小写行为不同。对邮箱的统一小写是应用代码主动规范化，并非所有表都自动忽略大小写。</p>
+<h2 id="chapter-8">8 MyBatis 在本项目中怎样执行 SQL</h2>
+<h3 id="topic-22">8.1 先从一行调用看起</h3>
+<pre data-language="java"><code class="language-java">db.one("SELECT * FROM users WHERE account=?", account);
+</code></pre>
+<p>Service 把 SQL 文本和参数分开传给 Store。<code>Store.one()</code> 内部调用 <code>list()</code>，再取第一行，没有记录就返回 null。<code>required()</code> 则把“查不到”转换成 404；<code>count()</code> 读取第一列数值；<code>exec()</code> 返回影响行数；<code>insert()</code> 返回生成的主键。</p>
+<p>这些函数名表达了调用者对结果的期待。例如查询个人借阅时，如果这条记录必须存在，就用 <code>required</code>；查询是否已有预约时，可以用 <code>one</code> 接受不存在的结果。</p>
+<h3 id="topic-23">8.2 SQL Provider 做的转换</h3>
+<p>主模块没有为每个业务表编写一份 Mapper XML，而是用 <code>SqlMapper.Command</code> 保存 SQL、参数数组和生成主键。Provider 逐个把问号转换成 MyBatis 参数表达式：</p>
+<pre data-language="sql"><code class="language-sql">-- Service 写法
+SELECT * FROM users WHERE account=?
+
+-- Provider 生成的 MyBatis 表达形式
+SELECT * FROM users WHERE account=#{args[0],javaType=java.lang.Object}
+</code></pre>
+<p><code>#{...}</code> 交给 PreparedStatement 做参数绑定。用户输入即使包含引号，也作为一个值发送，不会因为引号就变成 SQL 指令。MyBatis 官方说明也把 <code>#{...}</code> 定义为预编译参数绑定，而非直接字符串替换。[参考 3]</p>
+<p>但 SQL 文本本身仍必须来自可信代码。Provider 不负责把用户提供的表名、排序字段或整段 SQL 变安全。当前论坛删除的表名来自 <code>posts/replies</code> 固定分支，而不是随意接收客户端表名。</p>
+<h3 id="topic-24">8.3 这个通用 Provider 的局限</h3>
+<p>它按字符逐个替换 <code>?</code>，没有实现完整 SQL 词法解析。如果以后在 SQL 字符串字面量或注释里写入问号，也可能被当成参数。因此需要保持当前受控 SQL 写法，或逐步采用专用 Mapper。</p>
+<p>Map 灵活但容易在字段名和数值类型上出错。比如 <code>row.get("user_id")</code> 写错一个字母，编译器通常发现不了。配置中的下划线转驼峰更常用于 Java Bean/构造器映射，不能据此假定通用 Map 的 key 都已经自动变成 <code>userId</code>。当前主代码明确使用 <code>user_id</code>，部分查询通过 SQL 别名输出驼峰字段。</p>
+<h3 id="topic-25">8.4 为什么 Store 查询后复制 Map</h3>
+<pre data-language="java"><code class="language-java">.map(row -&gt; new LinkedHashMap&lt;String,Object&gt;(row))
+</code></pre>
+<p>MyBatis 在同一个 SqlSession 中可能缓存查询结果。业务视图方法会往 Map 里添加显示字段，有些方法还会 <code>remove</code> 数据库字段再改名。直接修改缓存对象可能让后续相同查询得到已经被加工过的数据。复制一份 Map 能把 SQL 原始结果与响应加工分开。</p>
+<p>这是外层 Map 的浅复制，并不是对任意嵌套结构进行深复制；当前主要查询结果是一行普通字段，所以这种方式能解决主要的误修改问题。</p>
+<h2 id="chapter-9">9 事务 行锁 幂等分别解决什么</h2>
+<h3 id="topic-26">9.1 用三个问题建立区别</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>问题</th>
+<th>典型场景</th>
+<th>对应手段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一次操作只完成了一半</td>
+<td>预约已写入但关联通知未写入</td>
+<td>数据库事务</td>
+</tr>
+<tr>
+<td>两次不同操作互相竞争</td>
+<td>两个人同时预约一个座位</td>
+<td>行锁、事务内再次检查、约束</td>
+</tr>
+<tr>
+<td>同一次操作被重复发送</td>
+<td>网络超时后用户再次提交</td>
+<td>幂等键、请求指纹、结果快照</td>
+</tr>
+</tbody>
+</table></div>
+<p>不能用其中一种笼统替代另外两种。事务能保证自己的一组写入一起成功，但不自动阻止两个事务都先读到“空闲”。前端禁用按钮能减少误点，也阻止不了浏览器重发或两个标签页竞争。</p>
+<h3 id="topic-27">9.2 事务是什么</h3>
+<p>把“插入预约、写通知、保存幂等结果”等数据库操作放在同一事务里，成功则提交；中途发生会导致回滚的异常，就撤销本次事务未提交的修改。用户不会看到只完成半套的数据。</p>
+<p>项目有两种事务入口：<code>@Transactional</code> 与 <code>TransactionTemplate</code>。前者声明在方法上；后者用 <code>tx.execute(...)</code> 或 <code>executeWithoutResult(...)</code> 明确包住一段代码。</p>
+<p>默认 Spring 声明式事务会对 RuntimeException 和 Error 回滚；普通 checked exception 不应直接假定也会回滚，需要配置或合适的异常处理。项目主要业务失败用 <code>Api.Failure extends RuntimeException</code> 表示，因此能触发回滚。[参考 1]</p>
+<h3 id="topic-28">9.3 为什么锁资源行 而不是只查预约表</h3>
+<pre data-language="java"><code class="language-java">db.userLock(user);
+db.required("SELECT id FROM resources WHERE id=? FOR UPDATE", resourceId);
+</code></pre>
+<p>用户行负责把同一用户的关键业务串行处理，防止同时对两个位置创建互相冲突的预约；资源行负责把同一位置的竞争串行处理。</p>
+<p>即使目标时段还没有预约，资源本身也有一行可以锁。如果只尝试锁某条“已有预约”，空闲时段可能根本没有记录，无法直接用一条已存在预约行代表这次竞争。稳定存在的资源行就是协调点。</p>
+<p>InnoDB 的 <code>FOR UPDATE</code> 需要放在有效事务中理解，锁通常持有到事务提交或回滚。它不是 Java 的 synchronized，也不是全局锁住整张资源表；实际锁范围受查询条件和索引影响。[参考 2]</p>
+<h3 id="topic-29">9.4 两个人同时抢一个位置</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>时刻</th>
+<th>用户 A 的事务</th>
+<th>用户 B 的事务</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>锁住自己的用户行</td>
+<td>锁住自己的用户行</td>
+</tr>
+<tr>
+<td>2</td>
+<td>先获得资源 R 的行锁</td>
+<td>请求同一资源 R 行锁，等待</td>
+</tr>
+<tr>
+<td>3</td>
+<td>检查 R 没有重叠预约，插入记录</td>
+<td>仍等待</td>
+</tr>
+<tr>
+<td>4</td>
+<td>提交，释放资源锁</td>
+<td>获得资源锁</td>
+</tr>
+<tr>
+<td>5</td>
+<td>已完成</td>
+<td>再查询时发现 A 的预约，返回冲突</td>
+</tr>
+</tbody>
+</table></div>
+<p>关键不是“B 晚了一点”，而是获得锁之后必须重新检查。把冲突检查放在锁之前，即使之后再加锁，也不能修复已经过期的判断。</p>
+<h3 id="topic-30">9.5 为什么同时锁两种对象</h3>
+<p>只锁资源，能阻止不同用户抢同一位置，却不能保证同一用户同时预约两个不同位置时不冲突。只锁用户，则两个不同用户仍可能争同一位置。项目把“谁的业务约束”和“哪个资源的容量约束”分开协调。</p>
+<p>图书同理：用户行保护三本上限等用户侧规则，书目行保护单册分配和候补公平性，必要时再锁具体单册及借阅记录。</p>
+<h3 id="topic-31">9.6 READ COMMITTED 与死锁</h3>
+<p><code>BookingService.reserve</code> 和 <code>OperationsSupport.mutate</code> 显式使用 READ_COMMITTED。读已提交使后续读取能够看到其他已提交事务的结果，但真正防冲突仍来自明确的锁协议。只改隔离级别不能代替业务协调。</p>
+<p>改约时可能要锁原位置和目标位置。代码使用 <code>TreeSet</code> 排序后按固定顺序锁资源，减少 A 从 R1 改到 R2、B 从 R2 改到 R1 时互相等待的机会。这降低死锁概率，不等于整个应用不可能死锁。</p>
+<p>后台候补捕获部分临时数据访问异常，本轮暂缓，后续周期再尝试。当前并没有统一覆盖所有接口的死锁重试机制，也没有大规模压力测试结论。</p>
+<h3 id="topic-32">9.7 事务边界需要沿调用链找</h3>
+<p><code>DailyService.reschedule</code>、<code>CopyService.scan</code>、<code>TicketService.update</code> 等方法本身可能没有 <code>@Transactional</code>，但 Controller 通过 <code>OperationsSupport.mutate</code> 包住回调，回调在它的事务内执行。这是当前明确的调用契约。以后新增调用者时，不能绕过它直接调用并以为事务仍自动存在。</p>
+<p>Spring 默认代理模式下，同一个对象内部的方法互相调用不会再次经过事务代理。需要从哪个 Bean 调用哪个 Bean 来判断事务是否生效，而不是只在文件中搜索注解。[参考 1]</p>
+<p>预约候补通过另一个 Bean 调用 <code>BookingService.reserve</code> 时，默认 REQUIRED 会加入外层事务。内层方法写了隔离级别，不意味着加入已有事务时就新建独立事务或重新设置隔离级别。</p>
+<h2 id="chapter-10">10 重复提交与三套幂等机制</h2>
+<h3 id="topic-33">10.1 为什么网络超时会造成重复数据</h3>
+<p>服务端可能已经成功提交，但响应在网络上丢失。用户只看到“超时”，再次点击。如果服务端每次都当成新的申请，就会重复办理。</p>
+<p>幂等意味着同一个逻辑操作重复发送时，不应反复产生新的业务效果。它与“请求一定只到达一次”不同，网络仍可能多次发送。</p>
+<h3 id="topic-34">10.2 旧预约接口的 requestKey</h3>
+<p><code>POST /api/bookings</code> 使用请求体里的 <code>requestKey</code>，格式为 16—80 位字母数字下划线或横线。浏览器按当前预约内容维护签名，内容不变的重试复用同一个随机编号。</p>
+<p>服务端在锁内查 <code>(user_id,request_key)</code>。同一编号对应相同资源、时间和人数，返回已有预约视图；内容不同则返回 409 <code>KEY_CONFLICT</code>。数据库联合唯一键兜底。</p>
+<p>这套旧机制没有 24 小时过期逻辑，也没有独立保存原始响应快照。它从当前预约行重新生成视图，而且改约会改变该行，所以它与下面的新接口机制不能混为一谈。旧创建 Controller 一直包装 201，也不能推测它在重放时自动改成 200。</p>
+<h3 id="topic-35">10.3 新 space 接口的 Idempotency-Key</h3>
+<p><code>OperationsSupport.mutate</code> 是新接口公共入口。日历创建、改约、批量导入、工单创建、图书候补和空间候补要求请求头带 <code>Idempotency-Key</code>，其他部分写操作可选。</p>
+<p>它的处理步骤是：</p>
+<ol>
+<li>校验键是否必填、UTF-8 长度是否超过 255 字节。</li>
+<li>锁用户行，再定位该用户与该键的 operation_keys 记录。</li>
+<li>将操作名和规范化后的 JSON 拼接，计算 SHA-256 指纹。</li>
+<li>如果记录未过期且指纹相同，返回保存的第一次业务结果。</li>
+<li>如果记录未过期但指纹不同，拒绝为 409 <code>IDEMPOTENCY_KEY_CONFLICT</code>。</li>
+<li>否则执行实际业务，将结果序列化保存，过期时间设为 24 小时后。</li>
+<li>幂等记录与业务变化在同一事务内提交；失败时一起回滚。</li>
+</ol>
+<p>规范化会递归排序对象字段，因此 <code>{a:1,b:2}</code> 与 <code>{b:2,a:1}</code> 的字段顺序差异不影响指纹；数组顺序仍保留，因为数组顺序可能具有业务意义。</p>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>请求情况</th>
+<th>新 space 接口的结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>首次成功创建</td>
+<td>通常 HTTP 201；改约为 200</td>
+</tr>
+<tr>
+<td>24 小时内相同键相同操作和内容</td>
+<td>HTTP 200，返回首次 data 快照</td>
+</tr>
+<tr>
+<td>相同键，不同操作或内容</td>
+<td>HTTP 409</td>
+</tr>
+<tr>
+<td>必填接口未带键</td>
+<td>HTTP 400</td>
+</tr>
+<tr>
+<td>首次业务失败并回滚</td>
+<td>不把失败结果当成已完成操作锁定</td>
+</tr>
+<tr>
+<td>超过有效期后复用键</td>
+<td>可重新执行，仍须满足当前业务规则</td>
+</tr>
+</tbody>
+</table></div>
+<p>快照不是实时详情。第一次候补返回 WAITING，后来已分配成功，同键重放仍可能得到 WAITING 的原始快照；应另外查询列表获取最新状态。响应外层的 traceId 也可以变化，幂等承诺的是业务效果与保存的 data。</p>
+<h3 id="topic-36">10.4 设备兼容模块单独处理</h3>
+<p><code>GearService.idempotent</code> 使用 <code>contract_idempotency_records</code>，同样按用户和二进制键保存 24 小时指纹与结果。它是单独契约域，不能把它的键表或用户 ID 与学习空间表混用。</p>
+<h3 id="topic-37">10.5 前端禁用按钮的价值与局限</h3>
+<p><code>submitting</code>、<code>busy</code> 和按钮 disabled 让用户看到处理中，减少重复点击；它们只改善当前页面的交互。可靠的服务端幂等仍然需要客户端在同一次逻辑重试中复用键。</p>
+<p>目前旧预约会保留当前内容对应的请求编号；部分新页面也维护稳定的创建键，但候补页面的某些点击直接生成新 UUID。这表示服务端具备幂等能力，不代表每个 UI 的网络重试都已完全实现同键复用。可以把“请求键绑定提交草稿，成功后才换键”作为后续前端改进练习。</p>
+<h2 id="chapter-11">11 登录 JWT 与权限检查</h2>
+<h3 id="topic-38">11.1 密码登录流程</h3>
+<p><code>AuthController</code> 接收 <code>/api/login</code> 或学习空间形式的 <code>/api/auth/login</code>，把 <code>account/password</code> 交给 AuthService。邮箱被转成小写，国内手机号可规范化为 <code>+86</code> 形式，已有的普通账号仍可沿用。</p>
+<p>查到用户后校验哈希；不存在时也会执行一次 dummy 哈希校验，以减少明显的计算时间差异。失败统一返回“账号或密码有误”。当前没有因此实现完整的密码登录频率限制，不能把 dummy 校验当作防暴力破解机制。</p>
+<h3 id="topic-39">11.2 密码不是加密后再解密</h3>
+<p>密码哈希用于比较用户输入是否正确，不以还原原密码为目标。当前主格式是 <code>{bcrypt-sha256}</code>：先对输入做 SHA-256，取得固定长度十六进制字符串，再使用 BCrypt 慢哈希。BCrypt 自身的输出包含盐与算法参数。</p>
+<p>项目同时兼容旧 <code>$2...</code> BCrypt 字符串和旧版 <code>salt:hash</code> scrypt 形式。旧密码成功校验后会升级成新格式。因此“用户不必重设原密码”不等于把旧哈希解密成了明文。</p>
+<p>Bootstrapping 和部分测试创建的是原始 BCrypt 格式，也会在第一次正常登录后被升级。Bouncy Castle 在这里主要服务于 scrypt 兼容，不是用于给所有业务数据加密。</p>
+<h3 id="topic-40">11.3 JWT 里装了什么</h3>
+<p>学习空间登录成功会创建 12 小时 JWT，主要声明包括 issuer、subject、jti、issuedAt、expiresAt。subject 是数字用户 ID，jti 是这次登录的随机会话编号。HS256 通过服务端共享密钥签名，配置要求密钥至少 32 字节。</p>
+<p>签名证明内容未被无密钥者随意伪造，不代表令牌内容经过加密。不要把真实密码或不必要的个人信息放进去。此项目令牌主要保存身份索引，角色与工作人员权限在业务请求时查数据库。</p>
+<p>Spring Security Resource Server 用来验证这个自定义 Bearer JWT。使用了 OAuth2 Resource Server 的库，不等于项目已经实现第三方 OAuth 登录、授权码交换或独立授权服务器。[参考 4]</p>
+<h3 id="topic-41">11.4 为什么 JWT 通过后还查 auth_tokens</h3>
+<p>登录时会插入 <code>auth_tokens(jti,user_id,expires_at)</code>，后续 <code>Actors.current()</code> 检查 jti 仍在表中且未过期，再查询用户。更准确地说，这张表保存有效会话，是允许列表；虽然 README 用过“撤销表”的说法，代码采用的是删除有效记录来撤销。</p>
+<p>退出登录删除当前 jti。重设密码删除该用户全部会话。即便 JWT 的签名和过期时间仍有效，业务层也会拒绝已被删除的会话。</p>
+<p>因此这是“JWT 加数据库会话校验”。安全配置的 STATELESS 表示不使用传统服务器 HTTP Session 保存请求会话，不表示整个应用不保存任何认证状态，也不表示每次请求完全不访问数据库。</p>
+<h3 id="topic-42">11.5 认证 授权 所有权是三道不同判断</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>判断</th>
+<th>问题</th>
+<th>代码位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>认证</td>
+<td>你是谁，登录是否有效</td>
+<td><code>Security</code>、<code>Actors.current</code></td>
+</tr>
+<tr>
+<td>授权</td>
+<td>你是否有这项工作人员职责</td>
+<td><code>Actors.staff(permission)</code></td>
+</tr>
+<tr>
+<td>所有权</td>
+<td>这条记录是不是你的</td>
+<td>借阅、预约、工单、候补 Service</td>
+</tr>
+</tbody>
+</table></div>
+<p>普通用户不能通过修改个人资料请求里的 role 变成管理员；AccountService 只更新允许的字段。前端隐藏管理导航只是减少无效入口，后端仍必须独立拒绝越权调用。</p>
+<h3 id="topic-43">11.6 当前工作人员权限模型</h3>
+<p>用户 role 仍主要是 <code>member/admin</code>。管理员隐含全部权限，普通用户可通过 <code>staff_permissions</code> 被授予一个或多个职责。</p>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>权限</th>
+<th>主要能力</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>space.manage</code></td>
+<td>位置、预约、开放安排、二维码与空间管理日志</td>
+</tr>
+<tr>
+<td><code>library.manage</code></td>
+<td>书目、借阅办理、单册和导入</td>
+</tr>
+<tr>
+<td><code>forum.moderate</code></td>
+<td>公告、举报审核、删除恢复</td>
+</tr>
+<tr>
+<td><code>support.manage</code></td>
+<td>工单与原预约反馈处理</td>
+</tr>
+<tr>
+<td><code>reports.view</code></td>
+<td>查看运营报告</td>
+</tr>
+</tbody>
+</table></div>
+<p>只有系统管理员能替换工作人员权限集合；不能用这个入口改变另一个管理员的隐含权限。当前权限是按职责划分，没有实现按校区、楼层逐级限定的数据范围授权。</p>
+<h3 id="topic-44">11.7 浏览器怎样保存令牌</h3>
+<p>Pinia 从 <code>sessionStorage</code> 读 <code>neichang-java-token</code>。登录响应有 accessToken 时，请求层保存它；后续请求添加 <code>Authorization: Bearer ...</code>。同一标签页刷新通常保留，关闭标签页后通常结束该存储会话；新窗口、复制标签页等行为受浏览器规则影响，它不是数据库持久账号存储。</p>
+<p>401 时如果返回的是当前仍在使用的令牌，请求层清理令牌、撤销头像 Blob URL，并发出 <code>space:expired</code> 事件。它比较“发出请求时的 token”和“当前 token”，避免旧请求的晚到 401 把刚重新登录的会话错误清除。</p>
+<h2 id="chapter-12">12 注册 找回密码与验证码</h2>
+<h3 id="topic-45">12.1 为什么先发 challengeId</h3>
+<p>发送验证码接口接收 contact 与 purpose，purpose 只能是 register/reset。服务端生成 6 位随机码以及独立 challengeId，客户端后续提交时带上 challengeId、联系方式、用途对应入口、验证码和密码。</p>
+<p>challengeId 把本次验证与特定账号、用途绑定，防止把“用于重设甲账号”的验证码随便用到乙账号注册上。</p>
+<h3 id="topic-46">12.2 限流为什么也需要锁</h3>
+<p>验证码规则包括：相同账号 60 秒内不能再次发送；账号每小时最多 5 次；来源地址每小时最多 25 次；有效期 10 分钟；错误达到 5 次后失效。</p>
+<p>如果两个发送请求同时读取“本小时已有 4 次”，都可能继续发送。代码先在 <code>verification_locks</code> 中为 account 和 address 建立稳定锁行，再做次数统计与写入。这里与预约锁资源行的设计思想相同。</p>
+<p>这些规则主要依赖服务看到的 remote address。当前本机直连较简单；未来经反向代理部署时，来源地址解析和代理信任需要单独设计，不能直接假定该字段总是终端真实 IP。</p>
+<h3 id="topic-47">12.3 数据库为什么存 code_hash</h3>
+<p>项目用服务端密钥计算 <code>HMAC(challengeId + code)</code>，保存摘要而不是验证码明文。六位数字空间很小，简单无密钥摘要容易被枚举；HMAC 的意义在于校验还需要服务端密钥。</p>
+<p>当前验证码 HMAC 与 JWT 使用同一份注入密钥素材，并没有做独立密钥配置。学习时可以理解现有行为；生产化改进可以考虑区分用途，但不能描述成当前已经独立轮换。</p>
+<h3 id="topic-48">12.4 演示渠道和真实渠道</h3>
+<p>默认 <code>DEMO_MODE=true</code> 时，符合发送条件的响应里包含 demoCode，页面展示它。正式模式要求对应 <code>EMAIL_CODE_WEBHOOK</code> 或 <code>SMS_CODE_WEBHOOK</code> 以 HTTPS 配置，可附带渠道 token，发送超时设为 8 秒。</p>
+<p>数据库记录和网络投递不是一个分布式事务。当前先提交挑战记录，再调用外部服务；失败时删除这次挑战并返回发送失败。它不是消息队列加事务发件箱方案，仍有外部已收但响应超时等分布式边界。</p>
+<p>代码依据“注册时账号应不存在、重设时账号应存在”决定是否真正投递，并给出统一的挑战式响应。演示模式的 demoCode 展示本来就以便于本地体验为目标，不应拿它推断正式渠道的隐私保证。</p>
+<h3 id="topic-49">12.5 一个很值得学的事务细节</h3>
+<p>校验错误码时需要把 failures 加一。如果加一后立刻在事务内部抛出 RuntimeException，事务可能回滚，错误次数就记不下来。</p>
+<p>当前实现让事务回调返回错误文本，先把失败次数更新提交，再在事务外抛业务异常。正确验证码的“标记已用”和注册/改密则处在同一事务里。重设成功后撤销用户全部学习空间会话，注册成功后创建登录结果。</p>
+<p>验证码目前用于注册和重设密码；学习空间登录仍是密码登录，未实现免密码验证码登录。</p>
+<h2 id="chapter-13">13 个人资料与头像怎样上传</h2>
+<h3 id="topic-50">13.1 这不是通用文件上传系统</h3>
+<p>头像流程是浏览器读取图片、裁剪压缩、生成 Data URL，再通过 JSON 提交。当前没有用 multipart/form-data 上传任意附件，也没有接入对象存储、上传分片或 CDN。</p>
+<p>后端将头像二进制保存在 <code>user_avatars.image</code> 的 MEDIUMBLOB 列，mime 单独保存，用户表仅存 avatar_version。把二进制拆表能避免每次查询用户账号信息都带上图片内容。</p>
+<h3 id="topic-51">13.2 从选择图片到保存</h3>
+<ol>
+<li>个人资料模块接收选择或拖入的 File。</li>
+<li><code>mountAvatarCropper</code> 单独挂载 Vue 裁剪组件。</li>
+<li><code>createImageBitmap</code> 解码，超过 4000 万像素则拒绝继续。</li>
+<li>用户在原图坐标中移动或缩放方形选区，Canvas 同时显示遮罩和预览。</li>
+<li>确认时导出 256×256 JPEG，质量参数 0.86。</li>
+<li>通过 JSON 的 avatar 字段提交 Data URL。</li>
+<li>后端校验格式和大小，解码 Base64，写入 BLOB，更新版本号。</li>
+</ol>
+<p>后端允许 PNG/JPEG/WebP，处理后字节不得超过 256KB；PNG/JPEG 通过 ImageIO 解码检查，宽高不能超过 1024。WebP 分支只检查 RIFF/WEBP 文件头，没有完成同等的像素尺寸解码验证，因此不能声称所有格式都有完全一致的图片验证强度。</p>
+<h3 id="topic-52">13.3 裁剪坐标为什么要转换</h3>
+<p>原图可能是 4000×3000，界面裁剪区只有 360×360，二者坐标不能直接相加。组件维护 scale、x、y，把屏幕指针坐标变为原图像素，再用 <code>fitCrop/moveCrop/resizeCrop/sizeCrop</code> 约束选区。</p>
+<p>这些纯几何函数不依赖 DOM，容易写测试：框是否越界、缩放是否保持方形、对角锚点是否保持不动。Pointer Events 统一处理鼠标与触摸，组件还实现方向键微调、滚轮和双指操作。</p>
+<h3 id="topic-53">13.4 为什么头像不能只给 img 一个受保护 URL</h3>
+<p>普通 <code>&lt;img src="/api/users/1/avatar"&gt;</code> 不会自动附上自定义 Bearer 请求头。<code>api.ts</code> 在 hydrate 中识别头像接口，自己带令牌 Fetch 二进制，转成 Blob URL，再把响应对象里的 avatar 替换成这个浏览器可显示的地址。</p>
+<p>退出时 <code>URL.revokeObjectURL</code> 释放这些地址。avatar_version 来自图像内容摘要的部分字符，URL 带版本参数，使头像改变后使用新缓存键。它不是登录凭证，也不是图片权限的替代品。</p>
+<h2 id="chapter-14">14 资源目录 可用性与时间区间</h2>
+<h3 id="topic-54">14.1 Catalog 管静态资源和基础规则</h3>
+<p><code>Catalog</code> 读取楼层、座位、研讨间等配置，建立按 ID 查找的 Map。资源有 kind、capacity、floorId、code 等信息。座位是单人独占资源，研讨间也是一个独占资源，只是有人数容量限制；房间 capacity=6 不表示六个陌生预约可以各占一人共享同一时段。</p>
+<p>基础规则包括：单次 30 分钟至 4 小时；开始时间不能早于当前时间；在放号日期范围内；时间在开放窗口中。每天北京时间 21 点前最远放到明天，21 点及以后最远放到后天。</p>
+<p><code>Catalog.issue</code> 返回的是不可预约的原因对象，合法时返回 null。把校验写成“返回问题”能让可用性列表展示具体原因，也能让创建时复用检查。</p>
+<h3 id="topic-55">14.2 为什么区间采用左闭右开</h3>
+<p>预约区间视为 <code>[start,end)</code>：14:00—15:00 包含开始时刻，不占用 15:00 之后。这样下一条 15:00—16:00 可以紧接着使用。</p>
+<p>两条区间重叠的判断为：</p>
+<pre data-language="sql"><code class="language-sql">existing.start_at &lt; new_end
+AND existing.end_at &gt; new_start
+</code></pre>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>已有预约</th>
+<th>新预约</th>
+<th>是否冲突</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14:00—15:00</td>
+<td>15:00—16:00</td>
+<td>否</td>
+<td>首尾相接</td>
+</tr>
+<tr>
+<td>14:00—15:00</td>
+<td>14:30—15:30</td>
+<td>是</td>
+<td>中间重叠</td>
+</tr>
+<tr>
+<td>14:00—16:00</td>
+<td>14:30—15:00</td>
+<td>是</td>
+<td>完全包含也冲突</td>
+</tr>
+<tr>
+<td>14:00—15:00</td>
+<td>13:00—14:00</td>
+<td>否</td>
+<td>仅端点相等</td>
+</tr>
+</tbody>
+</table></div>
+<p>不要只判断新开始时间是否落在旧区间内，否则“新预约完全包住旧预约”会漏掉。</p>
+<h3 id="topic-56">14.3 可用性列表怎样计算</h3>
+<p><code>BookingService.availability</code> 先结算超时状态，读取当天仍为 booked/checked_in 的占用，再逐个资源判断永久关闭、开放日历规则与时段冲突。返回 available、occupied、closed、unreleased、past、invalid 等状态和中文原因。</p>
+<p>返回的 busy 数组用当天零点后的分钟数表示占用，供前端绘制时间轴。列表不会向普通用户泄露其他人的身份与完整用途。页面显示“空闲”只代表查询时刻；创建时仍重新加锁与校验。</p>
+<h2 id="chapter-15">15 预约创建 签到 取消与自动结算</h2>
+<h3 id="topic-57">15.1 创建预约的业务校验顺序</h3>
+<p><code>BookingService.reserve</code> 会解析位置、日期、时刻、requestKey 与人数，再锁用户和资源，处理旧请求重放，然后检查候补队列、开放安排、位置关闭、资源冲突以及本人冲突。</p>
+<p>如果资源是 room，人数必须至少 2 且不能超过 capacity；座位固定为 1。人数并不改变一个房间只能独占预约的规则。</p>
+<p>创建后写入 UUID 主键、booked 状态与创建时间，并记录 planned_end_at。通知插入也在同一事务中。服务端不会相信页面曾经查过可用性，也不会根据客户端传来的 canCancel 之类字段决定权限。</p>
+<h3 id="topic-58">15.2 状态不是随便改的字符串</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>当前状态</th>
+<th>触发条件</th>
+<th>下一状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>booked</code> 已预约</td>
+<td>在允许窗口内签到</td>
+<td><code>checked_in</code></td>
+</tr>
+<tr>
+<td><code>booked</code></td>
+<td>取消期限内主动取消</td>
+<td><code>cancelled</code></td>
+</tr>
+<tr>
+<td><code>booked</code></td>
+<td>开始后 20 分钟仍未签到</td>
+<td><code>missed</code></td>
+</tr>
+<tr>
+<td><code>checked_in</code></td>
+<td>到计划结束时间</td>
+<td><code>completed</code></td>
+</tr>
+<tr>
+<td><code>checked_in</code></td>
+<td>正在使用时提前结束</td>
+<td><code>completed</code>，另记实际结束</td>
+</tr>
+<tr>
+<td>有效预约</td>
+<td>管理员释放或关闭影响</td>
+<td>未签到取消；已签到结束</td>
+</tr>
+</tbody>
+</table></div>
+<p>状态决定占用和允许操作。预约没有被物理删除，不等于仍在占用；查询只把 booked/checked_in 等有效状态计入。</p>
+<h3 id="topic-59">15.3 时间边界要看比较符号</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>当前代码的主要时间判断</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>普通取消</td>
+<td><code>now &lt;= start - 5分钟</code>，截止点本身允许</td>
+</tr>
+<tr>
+<td>改约</td>
+<td><code>now &lt; start - 5分钟</code>，截止点本身不允许</td>
+</tr>
+<tr>
+<td>签到</td>
+<td><code>now &gt;= start - 5分钟</code> 且 <code>now &lt; start + 20分钟</code></td>
+</tr>
+<tr>
+<td>未签到自动失约</td>
+<td><code>start + 20分钟 &lt;= now</code></td>
+</tr>
+<tr>
+<td>提前结束</td>
+<td>已签到，<code>start &lt;= now &lt; end</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>以 14:00 开始的预约为例：13:55 开放签到；14:20 时已经不能签到。取消和改约在 13:55 恰好这一时刻有不同边界，这是实际代码差异，不能只凭统一的“五分钟前”文字抹平。</p>
+<p>普通取消对已 cancelled 状态直接返回已有结果；已签到后的重复签到也返回已有视图。这些属于具体动作的幂等式处理，不代表所有状态接口都允许重复成功。</p>
+<h3 id="topic-60">15.4 自动结算为什么既定时又在查询时调用</h3>
+<p><code>settle()</code> 每次执行两组 UPDATE：把超时未签到的 booked 改 missed，把到结束时间的 checked_in 改 completed。调度使用 <code>fixedDelay=10000</code>，表示一次任务结束后延迟约 10 秒再执行，不是严格每个整十秒运行。</p>
+<p>部分列表和业务操作前也调用 settle，使用户访问时尽快看到正确状态。数据库 UPDATE 带旧状态条件，重复执行不会把已经取消的记录又改为未签到。</p>
+<p>这是一种简单的最终结算机制，不是精确到毫秒的实时调度。应用不运行时周期任务不会运行；任务恢复后或业务触发时再结算到期记录。</p>
+<h3 id="topic-61">15.5 归档不是释放占用</h3>
+<p>管理员删除预约记录时用 <code>booking_archives</code> 保存归档标记，查询列表可以隐藏这些记录。有效预约不能直接归档，需要先释放。恢复归档只是重新展示历史，不把已经结束的预约重新变为有效占用。</p>
+<h2 id="chapter-16">16 开放日历 原子改约与提前结束</h2>
+<h3 id="topic-62">16.1 永久关闭与日历例外有什么不同</h3>
+<p><code>closures</code> 表表示某位置当前被持续关闭；<code>opening_events</code> 表表示某个时间范围内的 CLOSE 或 OPEN_WINDOW，范围可以是全馆、楼层或具体位置。前者适合坏椅子停用，后者适合临时闭馆或延长营业。</p>
+<p>OPEN_WINDOW 按资源、楼层、全馆的优先顺序选择，同范围优先较新的规则，覆盖对应日期的常规营业窗口。任意适用的 CLOSE 与预约时段重叠，都会阻止预约；位置永久关闭仍独立生效。</p>
+<p>OPEN_WINDOW 当前限定同一北京时间日期。发布规则不是把该范围的每个资源分别改写成永久关闭状态，而是追加一条可查询和撤销的例外记录。</p>
+<h3 id="topic-63">16.2 为什么发布前要预览 提交时还要再检查</h3>
+<p>预览返回当前会受影响的预约，工作人员核对人数和时段后决定是否 force。预览不会占用锁长期等待人工确认，在这期间仍可能出现新预约。</p>
+<p>真正提交时重新按稳定顺序锁资源并查询冲突。默认如果仍有受影响预约，返回 409；只有明确 <code>force:true</code>，才取消未签到预约、结束已签到预约，并在同一数据库事务中写日历、管理审计和用户通知。</p>
+<p>撤销规则只设置 disabled_at，不擅自把先前取消的预约恢复出来，因为原时段可能已被其他人重新使用。</p>
+<h3 id="topic-64">16.3 原子改约为什么优于先取消再新建</h3>
+<p>如果先取消旧预约，再尝试新预约，新位置冲突时用户会两边都失去。<code>DailyService.reschedule</code> 在事务内更新同一个预约 ID：</p>
+<ol>
+<li>确认原预约属于当前用户。</li>
+<li>按位置 ID 排序，锁住原位置与目标位置。</li>
+<li>重新读原预约，确认未签到且尚未到改约截止。</li>
+<li>校验目标人数、同日分钟精度、开放安排、关闭情况和候补队列。</li>
+<li>排除自身这条预约后，检查他人资源冲突和本人其他预约冲突。</li>
+<li>写 booking_changes，再更新同一条 bookings 记录并发通知。</li>
+</ol>
+<p>任何一步失败都会回滚，旧预约完整保留。这个例子很适合把“事务的原子性”与真实用户体验联系起来。</p>
+<h3 id="topic-65">16.4 提前结束怎样释放剩余时段</h3>
+<p>提前结束时保留原 planned_end_at，把 end_at 改成当前时刻，设置 ended_at 并转 completed。计划时间用于分析原需求，实际结束用于追踪主动释放。</p>
+<p>不过当前只有特定提前结束流程填写 ended_at，不能把所有 completed 记录都当成有完整实际离馆时间。特别是没有门禁数据，签到和结束按钮仍只代表应用记录。</p>
+<h2 id="chapter-17">17 二维码签到如何实现</h2>
+<h3 id="topic-66">17.1 二维码只是把链接编码成图片</h3>
+<p>管理员选择座位后，<code>ManagementService.tag</code> 生成 24 字节随机数，再转成 48 个十六进制字符作为 token，保存在 <code>seat_tags</code>。拼出 <code>PUBLIC_ORIGIN/#checkin/token</code>，由 ZXing 生成 280×280 PNG，并以 Base64 Data URL 返回供显示和打印。</p>
+<p>二维码不是 JWT。JWT 表示登录身份；座位 token 表示这个桌贴对应哪个座位。它们用途不同。</p>
+<h3 id="topic-67">17.2 扫码后仍然需要登录和时间校验</h3>
+<p>GET <code>/api/check-in/{token}</code> 查询座位信息；POST 到同一地址才尝试签到。服务端根据登录用户查询该座位上属于自己的有效预约，再复用 BookingService 的时间窗口和状态检查。</p>
+<p>座位通过普通预约动作直接签到会被拒绝并要求 QR；研讨间可以走普通签到入口。二维码页面不是拿到链接就能给任何人签到，也不能替别人填写 userId。</p>
+<h3 id="topic-68">17.3 换码与真实到场的边界</h3>
+<p>rotate 删除旧标签并生成新 token，旧码立即查不到。打印码必须使用实际可访问的 PUBLIC_ORIGIN；手机扫描 localhost 链接指的是手机自己，不能自然访问电脑上的服务。</p>
+<p>当前座位码是可复制的固定链接，能证明请求知道该码，不能单独证明用户身体在座位旁。没有接入蓝牙、门禁、校园网定位或其他到场设备，也没有实现手机摄像头在网页内部解析图书条码。</p>
+<h2 id="chapter-18">18 馆藏借阅的完整闭环</h2>
+<h3 id="topic-69">18.1 先把三种编号分开</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>对象</th>
+<th>示例意义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>bookId</td>
+<td>书目</td>
+<td>某一版《数据库原理》</td>
+</tr>
+<tr>
+<td>copyId / barcode</td>
+<td>实体单册</td>
+<td>同一书目的第三册，条码唯一</td>
+</tr>
+<tr>
+<td>loanId</td>
+<td>借阅申请与流转记录</td>
+<td>某读者这一次申请和借阅</td>
+</tr>
+</tbody>
+</table></div>
+<p>书目的 total 仍用于维护总体数量，但界面可借数已经按单册 <code>status='AVAILABLE'</code> 统计。不能再简单用 total 减当前借阅数，因为损坏、待上架或遗失也会让实体不可借。</p>
+<h3 id="topic-70">18.2 申请不等于已经取书</h3>
+<p>读者点击借阅时，Service 锁用户行和书目行，处理过期申请并同步单册，检查：书目未下架；有效借阅加申请少于三本；没有同书有效借阅；没有逾期；没有先等待的候补队列；确有 AVAILABLE 单册。</p>
+<p>通过后创建 requested 借阅，给 48 小时取书期限，挑一册锁定为 RESERVED，并把 copy_id 与 active_loan_id 对应起来。申请已经占住实体册，但三十天借期还没有开始。</p>
+<h3 id="topic-71">18.3 取书 续借 归还</h3>
+<p>工作人员确认取书或在运营页扫描条码办理后，借阅转 borrowed，单册转 BORROWED，以实际办理时间起算 30 天。</p>
+<p>读者可在未逾期、仍为 borrowed 且尚未续借时续借一次，在原 due_at 上增加 14 天。现有代码没有增加“只要有人候补就禁止续借”的规则，不要在介绍中自行补上。</p>
+<p>读者申请归还只把借阅从 borrowed 改 returning，尚未确认收到实体书，单册仍在借。工作人员确认后，借阅变 returned，单册进入 AWAITING_SHELF。上架确认后才重新 AVAILABLE。</p>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>借阅状态</th>
+<th>含义</th>
+<th>典型去向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>requested</code></td>
+<td>申请成功、待取</td>
+<td>borrowed、cancelled、rejected、expired</td>
+</tr>
+<tr>
+<td><code>borrowed</code></td>
+<td>已取书</td>
+<td>returning、returned、lost</td>
+</tr>
+<tr>
+<td><code>returning</code></td>
+<td>读者提出归还，待工作人员核验</td>
+<td>returned、lost</td>
+</tr>
+<tr>
+<td><code>returned</code></td>
+<td>已确认收到实体书</td>
+<td>该次借阅结束</td>
+</tr>
+<tr>
+<td><code>lost</code></td>
+<td>记录遗失</td>
+<td>后续人工处理，不虚构归还时间</td>
+</tr>
+<tr>
+<td><code>cancelled/rejected/expired</code></td>
+<td>取书前结束</td>
+<td>释放预留单册</td>
+</tr>
+</tbody>
+</table></div>
+<p>“逾期”主要是根据有效状态与 due_at 计算的属性，不是把借阅统一改成名为 overdue 的状态。</p>
+<h3 id="topic-72">18.4 超时未取怎样释放</h3>
+<p><code>CopyService.expireBook</code> 在书目锁内找到 requested 且 pickup_by 到期的申请，改 expired 并把预留册释放为 AVAILABLE。查询馆藏与候补周期中都会触发相关过期处理。</p>
+<p>取消申请、工作人员拒绝和取书过期，都属于书尚未正式借出的释放，可以直接回 AVAILABLE；确认实体归还则必须走待上架，这是两类动作不同的原因。</p>
+<h2 id="chapter-19">19 单册条码 库存与流转历史</h2>
+<h3 id="topic-73">19.1 单册状态对照</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>状态</th>
+<th>中文含义</th>
+<th>是否计入可借</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AVAILABLE</code></td>
+<td>完好且已上架</td>
+<td>是</td>
+</tr>
+<tr>
+<td><code>RESERVED</code></td>
+<td>已为申请人预留、待取</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>BORROWED</code></td>
+<td>在借</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>AWAITING_SHELF</code></td>
+<td>已收回或处理完成、待确认上架</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>DAMAGED</code></td>
+<td>损坏</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>LOST</code></td>
+<td>遗失</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>MAINTENANCE</code></td>
+<td>维修</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>RETIRED</code></td>
+<td>已退藏</td>
+<td>否，当前为不可恢复终态</td>
+</tr>
+</tbody>
+</table></div>
+<p>书目下架 archived 与单册 RETIRED 不同。书目下架隐藏读者申请入口，但历史还在；单册退藏表示具体一册退出正常库存。</p>
+<h3 id="topic-74">19.2 怎么防止同一册被借两次</h3>
+<p>除了书目和单册锁，<code>CopyService.reserve</code> 还带条件更新：</p>
+<pre data-language="sql"><code class="language-sql">UPDATE library_copies
+SET status='RESERVED', active_loan_id=?, updated_at=?
+WHERE id=? AND status='AVAILABLE' AND active_loan_id IS NULL
+</code></pre>
+<p>影响行数必须等于 1，否则说明状态已变化。这是“锁加条件更新”的双重约束。条码唯一、active_loan_id 唯一又保护了部分映射关系。不能只靠页面把借阅按钮隐藏来保护库存。</p>
+<h3 id="topic-75">19.3 扫码枪在软件里是什么</h3>
+<p>常见扫码枪把条码当作键盘文字输入，界面提交 barcode/action/reason 等字段；也可以手工填写。取书还需 readerId 与申请人一致，归还支持待上架、损坏、维修或遗失结果。</p>
+<p>重复办理时检查单册和借阅状态，不会再次出借或重复归还。登记 LOST 时借阅标记 lost，returned_at 保持 null，因此报告不会把遗失冒充归还。</p>
+<h3 id="topic-76">19.4 为什么损坏修好后不能直接算可借</h3>
+<p>当前允许异常册进入 AWAITING_SHELF，之后确认位置再改 AVAILABLE。维修完成只说明物理状态恢复，还没有保证读者能在书架找到它。把“已归还”和“已上架”拆开，是业务建模带来的库存准确性。</p>
+<p>没有有效借阅的单册可以在状态不变时变更位置并记录原因；状态和位置都不变则拒绝空操作。在借、预留和已退藏册不能通过普通状态接口随意改成空闲。</p>
+<h3 id="topic-77">19.5 数量变化与事件表</h3>
+<p>新增数量创建新条码单册；减册只把空闲已上架的单册改 RETIRED，不能直接删除在借、损坏或待上架记录。新增条码由随机 UUID 片段生成，与迁移时生成的有规律旧条码可同时存在。</p>
+<p><code>copy_events</code> 记录 from_status、to_status、loan_id、actor_id、reason 和时间。当前状态帮助判断“现在能否借”，事件表回答“以前是谁因为什么改过”。每个事件不是新单册，也不是完整复制整条借阅记录。</p>
+<h2 id="chapter-20">20 图书候补与预约候补</h2>
+<h3 id="topic-78">20.1 候补是独立业务记录</h3>
+<p>没有库存时反复点击借阅会失败；候补把需求存进数据库，让后台在资源出现后按顺序尝试分配。它不是 Redis 队列，也不是浏览器排队动画。即使用户关闭页面，数据库中的有效候补仍然存在。</p>
+<p>两套候补共用通知和事务基础设施，但等待对象不同：图书候补等待一个书目下的任意可借单册；预约候补等待指定资源和完整时段，不会自行放宽到其他座位或邻近时间。</p>
+<h3 id="topic-79">20.2 图书候补分配流程</h3>
+<p>加入时锁书目，校验未下架、没有同书有效借阅。如果当前有单册可借且没有旧等待队列，应直接申请，不能无故进入候补。</p>
+<p>后台 <code>WaitlistService.process</code> 在启动延迟后每轮约 15 秒检查，先清理超时取书，更新已发出候补的后续状态，再按 ID 取最多 500 条 WAITING，逐条通过 <code>ops.mutate</code> 的事务入口尝试分配。</p>
+<p>分配时重新锁用户和书目，确认没有更早的候补，重新检查同书借阅、三本上限和逾期。如果不符合条件，改 INELIGIBLE 并通知；有可借册则创建 requested 借阅，预留 48 小时，把候补转 OFFERED。</p>
+<p>读者真正领取后，后续周期把它转 FULFILLED；未按时领取转 EXPIRED；取消预留时同时取消对应申请并释放单册。具体册仍必须经工作人员核验后才能取走。</p>
+<h3 id="topic-80">20.3 队列公平不能只在定时任务里实现</h3>
+<p>如果后台按顺序分配，但普通借阅入口无视候补，就有人能在书刚上架时直接抢走。<code>LibraryService.borrow</code> 因此也检查 WAITING 队列，存在排队时拒绝直接申请。</p>
+<p>预约同理：直接 reserve 和 reschedule 都尊重等待队列；候补自动分配调用 reserve 时携带与队首匹配的 waitlistId，才允许创建。公平性需要所有竞争入口遵守共同规则。</p>
+<h3 id="topic-81">20.4 空间候补需要明确同意自动预约</h3>
+<p><code>SpaceWaitlistService.join</code> 要求 <code>autoReserve:true</code>。它检查同日分钟精度、容量、时间规则、关闭情况、本人冲突，以及目标当前确实被占用。用户同意的是成功后生成真实预约，并承担正常签到与取消规则。</p>
+<p>每轮分配时：开始前 5 分钟停止等待；位置关闭或临时停开则结束；本人已有冲突则不再自动约；目标仍被占用继续等待；更早的重叠候补优先。成功复用 BookingService 创建真实预约，记录 booking_id 并通知。</p>
+<p>成功后的候补不能再通过“取消候补”绕过正常预约取消期限；应到“我的预约”处理实际预约。</p>
+<h3 id="topic-82">20.5 定时任务的实际时效</h3>
+<p>15 秒是配置的 fixedDelay，不是“空位出现 15 秒内必定成功”的承诺。数据库等待、当轮记录数、调度执行耗时与异常都会增加延迟。任务每轮最多扫描 500 条等待项，较大的队列还需更完善的分页、批处理和公平调度设计。</p>
+<p>图书候补列表的 position 按同书 WAITING 的 ID 计数；空间候补则按相互重叠时段协调，不是全馆一条统一队列。当前没有 WebSocket 推送；用户看到页面变化仍需要相应请求或刷新。</p>
+<h2 id="chapter-21">21 站内通知 待办和定时提醒</h2>
+<h3 id="topic-83">21.1 通知与待办的区别</h3>
+<p>通知是一条发生过的事件消息，例如预约创建、候补到书、工作人员答复；待办是根据当前有效预约和借阅实时查询出来的“接下来要做什么”。读过通知不等于已经取书，标为已读也不会把借阅结束。</p>
+<p><code>GET /space/notifications</code> 分页取本人消息；read 操作确认所有权，用 <code>COALESCE(read_at,now)</code> 保留首次已读时间，所以反复标已读自然返回成功。todos 返回本人有效预约、待取与在借记录和未读数。</p>
+<h3 id="topic-84">21.2 为什么提醒不会每分钟插一条</h3>
+<p><code>OperationsSupport.notify</code> 使用 <code>INSERT IGNORE</code>，数据库有 <code>(user_id,event_key)</code> 唯一约束。同一预约的同一种提醒重复扫描，只插一次。</p>
+<p><code>DailyService.reminders</code> 启动延迟 30 秒，之后每轮完成约一分钟再执行。它扫描开始前 30 分钟的预约、取书期限前 24 小时的申请、到期前 3 天及已逾期的借阅。</p>
+<p>借阅提醒的去重键主要基于 loan ID 和 status，不是按“即将到期、已逾期第几天”分别建立一组完整策略。因此不能声称已经实现每个阶段各发一次或每天催还。当前是简单、去重的站内提醒。</p>
+<h3 id="topic-85">21.3 为什么通知表属于业务事务</h3>
+<p>预约成功并插入站内通知可以一起提交，因为都写在同一个数据库里。如果事务失败，通知不会先告诉用户“成功”。这与外部邮件不同：向供应商发网络请求不能靠本机数据库回滚撤回，所以两者不能采用完全相同的可靠性解释。</p>
+<h2 id="chapter-22">22 论坛 举报与软删除</h2>
+<h3 id="topic-86">22.1 发帖与回复的最小实现</h3>
+<p><code>CommunityService</code> 校验分类、标题和正文长度，再写 forum_posts；回复写 forum_replies 并关联 post_id。公告版块要求 forum.moderate，普通用户不能通过填写 notice 分类自行发布公告。</p>
+<p>帖子列表每页取 21 条、实际显示 20 条，多的一条用于判断 hasMore；回复每页取 41 条、显示 40 条。这种设计不用每次另查总数，但前端只知道是否还有下一页，不直接知道总页数。</p>
+<h3 id="topic-87">22.2 搜索是数据库条件 不是全文搜索服务</h3>
+<p>论坛按分类和标题、正文关键字查询，使用参数化 LOCATE 与 LOWER。馆藏旧列表则先读书目，再在 Java 中做字符串筛选，并逐条生成库存信息。</p>
+<p>这些实现对当前小数据量简单直接，但不能描述成接入 Elasticsearch 或高性能全文检索。馆藏逐条补充统计也可能形成多次数据库查询，数据增长后需要分页、批量聚合或专用查询优化。</p>
+<h3 id="topic-88">22.3 deleted_at 与 hidden 不一样</h3>
+<p>作者或工作人员删除设置 deleted_at，内容还在数据库中；工作人员恢复清空 deleted_at。举报审核隐藏则设置 hidden。公开查询要求 <code>hidden=0</code> 且 <code>deleted_at IS NULL</code>。</p>
+<p>因此“从回收站恢复”不一定同时解除审核隐藏，这两个字段表达不同原因。普通作者只能删除自己的内容，不能通过 restore 恢复；管理删除需要写原因与审计。</p>
+<h3 id="topic-89">22.4 举报为什么有 target 字段</h3>
+<p>target 用 <code>p:帖子ID</code> 或 <code>r:回复ID</code> 区分被举报对象，与 reporter_id 构成唯一约束。同一个用户反复举报同一个目标，不会生成无限重复记录。</p>
+<p>工作人员处理一个目标时，将同目标待处理举报一并结案，写处理说明，通知举报者，并为内容作者追加 forum_actions。相同举报再次办理返回状态冲突。</p>
+<h3 id="topic-90">22.5 用户文字怎样安全展示</h3>
+<p>兼容模块有统一 escape 函数，对 <code>&amp; &lt; &gt; " '</code> 进行 HTML 转义，再拼接 DOM；新 Vue 模板通常使用插值显示普通文本。它们避免把普通帖子正文当作任意 HTML 运行。</p>
+<p>这不表示所有动态字符串和 DOM 路径已经经过完整安全审计。特别是 compat 大量使用 innerHTML，后续扩展时必须明确哪些值是可信结构、哪些是用户文本。CSP 是辅助限制，不代替正确转义。</p>
+<h2 id="chapter-23">23 工单 申诉与进度时间线</h2>
+<h3 id="topic-91">23.1 为什么不只在反馈表放一个回复字段</h3>
+<p>原 seat_feedback 适合一次预约问题和一次答复。新的 support_tickets 加 ticket_events 支持多轮补充、转处理中、待用户说明、答复、结案与重新打开。</p>
+<p>工单主表保存当前状态和关联业务，事件表保留每一步“谁在什么时候说了什么、变成什么状态”。只更新主表会丢失过程，只有事件表又不方便高频查当前待办，两者配合使用。</p>
+<h3 id="topic-92">23.2 创建与所有权</h3>
+<p>类型为 FAULT、QUESTION、APPEAL。可关联 bookingId 或 loanId，但关联记录必须属于发起用户。APPEAL 至少关联其中之一，不能拿别人的预约编号替自己申诉。</p>
+<p>普通用户只看自己的工单；support.manage 可看工作人员处理队列。详情与事件同样需要检查所有权或职责，不能仅靠列表入口隐藏保护数据。</p>
+<h3 id="topic-93">23.3 状态转换表</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>当前状态</th>
+<th>工作人员可做</th>
+<th>工单本人可做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OPEN</code></td>
+<td>转 IN_PROGRESS、WAITING_USER、RESOLVED</td>
+<td>补充，转 IN_PROGRESS</td>
+</tr>
+<tr>
+<td><code>IN_PROGRESS</code></td>
+<td>继续处理、待补充或答复</td>
+<td>补充，保持 IN_PROGRESS</td>
+</tr>
+<tr>
+<td><code>WAITING_USER</code></td>
+<td>继续处理、继续等待或答复</td>
+<td>补充，转 IN_PROGRESS</td>
+</tr>
+<tr>
+<td><code>RESOLVED</code></td>
+<td>重新处理中或 CLOSED</td>
+<td>不满意重开 OPEN，或确认 CLOSED</td>
+</tr>
+<tr>
+<td><code>CLOSED</code></td>
+<td>不再转移</td>
+<td>不再转移</td>
+</tr>
+</tbody>
+</table></div>
+<p>同一操作者连续提交完全相同的状态与正文会被拒绝；相同状态但新的进度内容仍可能允许。工作人员更新写管理审计和通知。</p>
+<p>当前所有事件都是用户可见的公开处理进度，没有内部私密备注。申诉只记录人工处理，不自动修改历史信用、撤销违约、扣费或执行退款。它是业务沟通流程，不能描述成已实现自动仲裁系统。</p>
+<h2 id="chapter-24">24 CSV 批量导入怎样保证整批一致</h2>
+<h3 id="topic-94">24.1 为什么不能直接 split 逗号</h3>
+<p>CSV 单元格可能包含逗号、双引号和换行。例如 <code>"数据库,进阶"</code> 是一个字段，不是两列。<code>csv.ts</code> 用状态机识别引号，处理 BOM、CRLF、双引号转义和多行字段，并拒绝未闭合引号或引号后非法文字。</p>
+<p>前端要求表头包含 title、author、category、location、quantity，可选 isbn、summary；同名表头和列数不一致会被拒绝。界面限制 2MB UTF-8 文件，前端测试覆盖多种解析边界。</p>
+<h3 id="topic-95">24.2 预览与正式提交</h3>
+<p>前端解析 CSV 为 JSON rows，发送预览。后端 <code>ImportService.rows</code> 验证 1—500 行，每行 1—1000 册，总计最多 5000 册，以及字段长度。</p>
+<p>预览展示规范化结果和数量，但不是授予后续写入的凭证。正式提交必须再校验，并通过 <code>ops.mutate</code> 的幂等事务创建书目、单册和审计。任何一行错误，整批不提交。</p>
+<h3 id="topic-96">24.3 导入策略是每行新建书目</h3>
+<p>当前不会自动把同 ISBN 或同名书目合并。这样能避免把不同版本、不同来源的数据静默揉在一起，但意味着用户重复导入新键时仍可能创建重复书目。幂等只能识别相同逻辑操作的重试，不能替代业务层查重和合并规则。</p>
+<p>单行数量先转成 Number，后端再用整数与范围校验；“前端字段类型是数字”不等于服务端可以省略检查。</p>
+<h2 id="chapter-25">25 运营报告的口径与实现</h2>
+<h3 id="topic-97">25.1 SQL 聚合在这里的作用</h3>
+<p><code>ReportService.report</code> 校验 reports.view，读取带时区的起止时间，通过 GROUP BY、COUNT、SUM、CASE 等按业务维度汇总。</p>
+<p>预约需求按 start_at 落在 <code>[a,b)</code> 的记录分组，返回请求数、missed、计划小时与提前结束数；借还按 borrowed_at/returned_at 落入区间统计；单册状态、逾期、候补和未结工单反映当前数据库快照。</p>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>它能说明什么</th>
+<th>不能直接说明什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>requests</td>
+<td>这个开始时间区间内有多少预约记录</td>
+<td>真实来馆人数</td>
+</tr>
+<tr>
+<td>plannedHours</td>
+<td>未取消预约的计划需求时长</td>
+<td>真实占用小时或有效利用率</td>
+</tr>
+<tr>
+<td>missed</td>
+<td>当前状态已结算为未签到的数量</td>
+<td>门禁识别的实际爽约人数</td>
+</tr>
+<tr>
+<td>pickups / returns</td>
+<td>办理取书、归还时间落在区间的记录数</td>
+<td>图书实际离馆与进馆传感器读数</td>
+</tr>
+<tr>
+<td>overdue / copies</td>
+<td>生成报告时的当前状态</td>
+<td>报告区间结束时的历史快照</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="topic-98">25.2 计划和实际为什么分开</h3>
+<p>提前结束把 end_at 缩短，但 planned_end_at 保留原计划，报告用 COALESCE(planned_end_at,end_at) 表示原始需求。不应把计划需求小时除以开放小时后，直接命名为真实空间利用率。</p>
+<p>遗失借阅不填写 returned_at，所以不计作归还。图书候补统计 WAITING/OFFERED；当前报告并没有把空间候补也完整汇总到同一指标中。</p>
+<h3 id="topic-99">25.3 当前范围限制的细节</h3>
+<p>错误文字写“1—90 天”，实际代码检查的是结束晚于开始、跨度不超过 90 天，没有强制至少满 24 小时。所以几个小时的合法区间也可能被接受。理解代码时要区分文案与逻辑。</p>
+<p>页面可以把同一份结果导出 JSON，包含 definition 和 generatedAt。导出的报告是当时的结果文件，不是以后会自动刷新的数据连接。</p>
+<h2 id="chapter-26">26 设备借用兼容模块为什么独立存在</h2>
+<h3 id="topic-100">26.1 它解决外部接口契约问题</h3>
+<p>根目录 <code>接口文档.md</code> 定义设备借用 v1，而学习空间有座位、图书和论坛等自己的业务。为了在同一应用里兼容既有设备接口，项目加入独立 <code>contract</code> 包和四张 contract 表，不把设备字段硬塞进预约表。</p>
+<p>设备接口主要包括登录，GET/POST equipments，PATCH equipments/{id}，创建和查询 borrow-requests，以及 cancel、review、pickup、return 四个动作。它是接口兼容模块，当前没有为它另外构建与学习空间同等完整的设备管理 Vue 工作台。</p>
+<h3 id="topic-101">26.2 同一个登录路径怎样区分</h3>
+<p>请求 <code>/api/auth/login</code> 且包含 username 字段，转到 ContractGateway；学习空间的 account/password 继续交给 AuthService。两者返回的数据与有效期不同。</p>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>学习空间</th>
+<th>设备兼容域</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用户表</td>
+<td>users</td>
+<td>contract_users</td>
+</tr>
+<tr>
+<td>登录字段</td>
+<td>account / password</td>
+<td>username / password</td>
+</tr>
+<tr>
+<td>JWT subject</td>
+<td>数字用户 ID</td>
+<td><code>equipment:用户ID</code></td>
+</tr>
+<tr>
+<td>JWT 额外域标记</td>
+<td>主流程不使用 equipment 域</td>
+<td><code>domain=equipment</code> 和 role</td>
+</tr>
+<tr>
+<td>有效期</td>
+<td>12 小时</td>
+<td>2 小时</td>
+</tr>
+<tr>
+<td>会话有效性</td>
+<td>auth_tokens 有效记录</td>
+<td>主要依赖 JWT 声明有效期</td>
+</tr>
+<tr>
+<td>主要角色</td>
+<td>member/admin 加职责权限</td>
+<td>STUDENT/EQUIPMENT_ADMIN/ADMIN</td>
+</tr>
+<tr>
+<td>数据建模</td>
+<td>大量 Map 与通用 SQL Provider</td>
+<td>record、enum、专用 GearMapper</td>
+</tr>
+</tbody>
+</table></div>
+<p>两个域共用签名基础设施与数据库实例，属于应用逻辑和表的隔离，不是两个独立数据库，也不是完全独立的安全系统。学习空间撤销会话机制不能直接说成也覆盖设备令牌。</p>
+<h3 id="topic-102">26.3 设备库存与座位库存不同</h3>
+<p>座位或房间是一个独占资源，时段重叠即冲突。设备有 total_quantity，同一时段的有效请求 quantity 加总不能超过库存。PENDING、APPROVED、BORROWED 都计入当前契约的占用计算。</p>
+<p>GearService 在事务内锁设备行，计算与时间窗口重叠的使用量，再创建借用。审批会检查不能审批自己的申请，拒绝必须给原因；已退役设备不能恢复；有有效借用时限制退役或减量。</p>
+<h3 id="topic-103">26.4 设备借用状态</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>当前状态</th>
+<th>动作</th>
+<th>下一状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PENDING</td>
+<td>审核通过 / 拒绝</td>
+<td>APPROVED / REJECTED</td>
+</tr>
+<tr>
+<td>PENDING、APPROVED</td>
+<td>允许主体取消</td>
+<td>CANCELLED</td>
+</tr>
+<tr>
+<td>APPROVED</td>
+<td>工作人员交付</td>
+<td>BORROWED</td>
+</tr>
+<tr>
+<td>BORROWED</td>
+<td>工作人员归还</td>
+<td>RETURNED</td>
+</tr>
+</tbody>
+</table></div>
+<p>它的 APPROVED 是明确审批阶段，不能与馆藏旧接口中名为 approve、实际确认取书的动作混为一谈。接口名字相似，业务含义需要结合状态变化判断。</p>
+<h2 id="chapter-27">27 前端采用 Vue 与旧交互并存的设计</h2>
+<h3 id="topic-104">27.1 main.ts 与 App.vue 的分工</h3>
+<p><code>main.ts</code> 创建 Vue 应用、Pinia 和 Hash Router，挂载到 index.html 的 app 节点。Router 目前只有一个兜底路由，把多种路径交给 App，并没有为每个业务页配置独立的路由组件树。</p>
+<p><code>App.vue</code> 放置认证入口、预约工作区、预约记录、论坛、馆藏与四个运营组件。mounted 后动态导入 compat/app.js。旧模块通过 DOM 的 id 找节点，绑定事件、请求接口并切换 hidden；新运营组件主要用 ref、computed、v-if、v-model 等 Vue 方式管理视图。</p>
+<p>所以本项目已经接入 Vue，但仍是渐进迁移状态，不能描述成全站都采用 Composition API。Pinia 主要存令牌，也没有把所有页面数据和用户状态统一放进 store。</p>
+<h3 id="topic-105">27.2 为什么保留 compat</h3>
+<p>保留现有交互能让 Java 后端迁移先保持原业务可用，不必同时重写每个页面。但代价是有两种视图管理方式，新人需要知道某个按钮究竟在 Vue 模板里绑定，还是在 compat 中通过 addEventListener 绑定。</p>
+<p>同一块 DOM 如果同时由 Vue 和手工 innerHTML 修改，容易互相覆盖。当前代码主要通过稳定的页面区块和组件职责分离来控制这种共存；后续逐页迁移应逐块明确所有权，不能只把 JS 换后缀为 TS。</p>
+<h3 id="topic-106">27.3 两套页面怎么同步会话</h3>
+<p>compat 的 <code>renderNavigation()</code> 派发 <code>space:session</code>，detail 带当前 user 和 page。新运营组件 mounted 时监听、unmounted 时移除监听，根据 page 决定是否显示，再用共享 request 函数请求数据。</p>
+<p>这是浏览器 CustomEvent，不是后端消息队列。它解决当前同一页面中旧模块与 Vue 组件的通信，不会把状态自动同步到其他用户的浏览器。</p>
+<h3 id="topic-107">27.4 Hash Router 为什么适合当前打包方式</h3>
+<p>地址 <code>/#mine</code> 中的 hash 不会作为 HTTP 路径发给服务器。刷新时服务器仍返回根页面，前端再决定显示哪个区块，因此当前不需要为每一个深层页面配置 history fallback。</p>
+<p>旧 route 函数直接读取 location.hash，识别 seats、rooms、mine、forum/帖子ID、checkin/token 等。Vue Router 在这里主要提供外壳；若以后改成完整的 history 模式，应同时配置服务端刷新路由规则。</p>
+<h2 id="chapter-28">28 页面请求 状态与交互细节</h2>
+<h3 id="topic-108">28.1 统一请求函数怎样减少重复代码</h3>
+<pre data-language="ts"><code class="language-ts">// 从调用者视角的真实用法示意
+const result = await request('space/tickets', body, undefined, {
+  'Idempotency-Key': draftKey
+});
+</code></pre>
+<p><code>request</code> 在 body 缺省时使用 GET，有 body 时使用 POST，序列化 JSON、加入 Bearer、读统一 envelope、处理 401、提取 accessToken、处理头像并返回 data。它不是完整通用 HTTP 客户端：没有暴露 PATCH 参数，也没有为所有请求实现自动重试。</p>
+<p>实际设备 PATCH 接口由后端提供，不代表当前 UI 的这个函数能够直接处理所有设备管理需求。类型参数 T 主要帮助调用处静态推断，<code>as T</code> 并不在运行时校验服务端 JSON。</p>
+<h3 id="topic-109">28.2 防抖与取消过期查询</h3>
+<p>用户连续拖动时间轴时，每动一点都查数据库会产生很多无用请求。compat 使用约 150ms 的防抖：清理旧定时器，等短暂停顿后再查。</p>
+<p>同时用 AbortController 取消前一个可用性请求，并把返回结果对应的条件与当前筛选条件比较。请求取消主要防止旧响应覆盖当前视图，不意味着已经到服务器的业务写入会自动回滚。查询取消与事务取消不是同一回事。</p>
+<p>座位页、研讨间页在页面可见时约 45 秒刷新，切回可见状态也会重新查询。这是轮询，不是服务器实时推送。</p>
+<h3 id="topic-110">28.3 loading busy error 各代表什么</h3>
+<p>loading 表示正在读数据，busy 表示正在提交写操作，error 表示最近失败说明，notice 表示成功反馈。将它们分开，页面可以在读数据时展示骨架，在写操作时禁用提交，在失败时保留用户草稿。</p>
+<p>新的运营组件常使用 <code>Promise.all</code> 同时读取互不依赖的数据，如通知列表与待办。并行读取能减少等待，但对“先创建再根据新 ID 查询”的依赖操作，仍需顺序等待。</p>
+<h3 id="topic-111">28.4 新 Vue 页面里的常见语法</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>语法</th>
+<th>项目中的意义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ref(false)</code></td>
+<td>保存会变化的 loading/busy 等状态</td>
+</tr>
+<tr>
+<td><code>computed(...)</code></td>
+<td>根据当前权限和页面计算是否显示</td>
+</tr>
+<tr>
+<td><code>v-if="active"</code></td>
+<td>只有满足条件才渲染区块</td>
+</tr>
+<tr>
+<td><code>v-for="item in inbox"</code></td>
+<td>遍历通知列表</td>
+</tr>
+<tr>
+<td><code>:key="item.id"</code></td>
+<td>让 Vue 稳定识别列表项</td>
+</tr>
+<tr>
+<td><code>v-model="draft.reason"</code></td>
+<td>表单与草稿字段双向同步</td>
+</tr>
+<tr>
+<td><code>@submit.prevent</code></td>
+<td>处理提交并阻止浏览器整页刷新</td>
+</tr>
+<tr>
+<td><code>:disabled="busy"</code></td>
+<td>提交期间禁用按钮</td>
+</tr>
+<tr>
+<td><code>onMounted/onUnmounted</code></td>
+<td>安装和清理浏览器事件监听</td>
+</tr>
+</tbody>
+</table></div>
+<p>源码中 <code>Record&lt;string,any&gt;</code> 仍然较多，strict:true 也不能让 any 自动拥有字段约束。进一步完善需要具体接口类型与运行时边界校验。</p>
+<h3 id="topic-112">28.5 可访问性与布局</h3>
+<p>界面使用原生 dialog、焦点管理、Escape 关闭、跳到主要内容链接、aria-expanded 和手机导航遮罩。裁剪支持键盘调整，部分错误用 role=alert，成功反馈用 role=status。</p>
+<p>运营页使用 CSS Grid，大屏双列、小屏单列，表格区域允许自身滚动，prefers-reduced-motion 时关闭部分动画。这些规则来自 CSS 与 DOM 行为，没有引入独立 UI 组件库。</p>
+<h2 id="chapter-29">29 开发运行 构建与部署形式</h2>
+<h3 id="topic-113">29.1 两种运行方式</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>模式</th>
+<th>浏览器访问</th>
+<th>实际配合</th>
+<th>适合做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java 带现有静态产物</td>
+<td><code>http://localhost:8080</code></td>
+<td>Java 提供 API 和已构建 HTML/JS/CSS</td>
+<td>日常演示、后端开发</td>
+</tr>
+<tr>
+<td>前端热更新</td>
+<td><code>http://localhost:5173</code></td>
+<td>Vite 提供页面，代理 <code>/api</code> 到 8080</td>
+<td>修改 Vue、TS、CSS</td>
+</tr>
+<tr>
+<td>打包 JAR</td>
+<td><code>http://localhost:8080</code></td>
+<td>单个 Java 进程提供静态页面和接口，仍依赖 MySQL</td>
+<td>交付和部署验证</td>
+</tr>
+</tbody>
+</table></div>
+<p>在开发时前后端代码分开，在打包运行时又可以由同一个 Java 服务提供。因此“前后端分离开发”和“最终一个 JAR 部署”可以同时成立。</p>
+<h3 id="topic-114">29.2 常用命令</h3>
+<p>以下命令在 <code>neichang-space-java</code> 目录的 PowerShell 7 中执行。它们是学习用操作说明，本手册制作过程没有替你重置数据库或重跑迁移。</p>
+<pre data-language="powershell"><code class="language-powershell"># Java 源码模式，使用当前已构建的页面资源
+&amp; .\scripts\Start-Dev.ps1
+
+# 另开窗口启动前端热更新
+npm --prefix frontend run dev
+
+# 只执行不需要数据库的前端测试和类型检查
+npm --prefix frontend test
+npm --prefix frontend run typecheck
+
+# 完整构建，会执行连接真实 MySQL 的后端测试
+&amp; .\scripts\Build.ps1
+
+# 运行已有打包结果
+&amp; .\scripts\Start-Dev.ps1 -Packaged
+</code></pre>
+<h3 id="topic-115">29.3 Build.ps1 实际做哪些事</h3>
+<ol>
+<li>检查已有 JAR 是否被占用，提醒停止正在运行的打包进程。</li>
+<li>执行前端 9 项逻辑测试。</li>
+<li>执行 <code>npm run build</code>，其中先 vue-tsc，再 Vite。</li>
+<li>Vite 输出到 <code>src/main/resources/static</code>，清理旧产物目录。</li>
+<li>调用 Maven package，完成 Java 编译、测试与 JAR 打包。</li>
+</ol>
+<p>最终产物是 <code>target/space-1.0.0.jar</code>。打包后 Node 不参与普通业务运行，但首次安装前端依赖、开发热更新和再次构建仍需 Node/npm。MySQL 不会因为打成 JAR 就被塞进应用一起运行。</p>
+<h3 id="topic-116">29.4 mvnw.cmd 的名字容易误导</h3>
+<p>当前 mvnw.cmd 是本机脚本，直接调用 <code>D:\DevTools\maven\apache-maven-3.9.9\bin\mvn.cmd</code>，并指定本地缓存路径；它不是标准的自动下载 Maven Wrapper。</p>
+<p>Start-Dev 的 Packaged 分支也使用特定 JDK 绝对路径。换电脑时需要调整这些路径或重构为基于 JAVA_HOME/PATH 的便携脚本，不能假定把目录复制过去就能直接运行。</p>
+<h3 id="topic-117">29.5 Vite 代理怎样避免开发跨域问题</h3>
+<p>浏览器请求 5173 的 <code>/api/...</code>，Vite 在服务端代理给 8080。浏览器看到的是与页面同源的请求，而不是自己直接跨域访问另一个端口。</p>
+<p>当前后端没有为任意跨域前端开放完整 CORS 配置。生产打包时页面与 API 由同源 Java 服务提供；若未来拆成不同域名，需要明确设计 CORS、HTTPS 和代理路由。</p>
+<h2 id="chapter-30">30 配置 密钥与数据库迁移</h2>
+<h3 id="topic-118">30.1 环境变量与默认值</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>变量</th>
+<th>默认或要求</th>
+<th>影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>APP_PORT</code></td>
+<td>默认 8080</td>
+<td>Java 监听端口</td>
+</tr>
+<tr>
+<td><code>DB_URL</code></td>
+<td>本机 3306 的 neichang_space_java，UTC 连接选项</td>
+<td>数据库位置与时间解释</td>
+</tr>
+<tr>
+<td><code>DB_USER</code></td>
+<td>默认 neichang_java</td>
+<td>数据库应用账号</td>
+</tr>
+<tr>
+<td><code>DB_PASSWORD</code></td>
+<td>默认空，实际启动时需注入</td>
+<td>数据库认证</td>
+</tr>
+<tr>
+<td><code>APP_JWT_KEY</code></td>
+<td>无可用默认，至少 32 字节</td>
+<td>令牌签名与验证码 HMAC</td>
+</tr>
+<tr>
+<td><code>DEMO_MODE</code></td>
+<td>默认 true</td>
+<td>演示用户初始化和演示验证码</td>
+</tr>
+<tr>
+<td><code>PUBLIC_ORIGIN</code></td>
+<td>配置默认 localhost:8080，脚本按端口设置</td>
+<td>生成可访问的签到二维码链接</td>
+</tr>
+<tr>
+<td><code>EMAIL_CODE_WEBHOOK</code> / <code>SMS_CODE_WEBHOOK</code></td>
+<td>真实渠道按需配置 HTTPS</td>
+<td>验证码外部发送入口</td>
+</tr>
+<tr>
+<td><code>EMAIL_CODE_TOKEN</code> / <code>SMS_CODE_TOKEN</code></td>
+<td>按渠道需要提供</td>
+<td>外部投递鉴权</td>
+</tr>
+</tbody>
+</table></div>
+<p>配置 <code>${DB_PASSWORD:}</code> 的意思是读取环境变量，没有就用空字符串，不是把密码自动保存在 yml。默认监听地址是 127.0.0.1，外部设备不会自然访问。</p>
+<h3 id="topic-119">30.2 DPAPI 只保护本机凭据文件</h3>
+<p>初始化脚本为专用数据库创建应用账号，并把应用凭据通过 Windows Export-Clixml 的安全凭据格式存到本机配置。启动时解密，临时注入进程环境，退出时恢复原环境。</p>
+<p>这类 DPAPI 数据通常绑定当前 Windows 用户与本机，不能当作换电脑即可复用的跨平台 secret 文件。它保护本地保存的凭据，不表示所有数据库内容都被 DPAPI 加密。</p>
+<p>应用账号的授权范围是专用数据库，不是整个 MySQL 实例。脚本为该库授予 ALL PRIVILEGES 以满足迁移等操作，也不能称为已经把运行时 DML 与迁移 DDL 权限做了精细分离。</p>
+<h3 id="topic-120">30.3 Flyway 的八次迁移</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>版本</th>
+<th>主要变化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>V1</td>
+<td>原学习空间兼容表、账号、预约、论坛、馆藏、认证表与关键索引</td>
+</tr>
+<tr>
+<td>V2</td>
+<td>验证码限流锁表</td>
+</tr>
+<tr>
+<td>V3</td>
+<td>示例内容与批次所有权元数据</td>
+</tr>
+<tr>
+<td>V4</td>
+<td>独立设备契约表与约束</td>
+</tr>
+<tr>
+<td>V5</td>
+<td>幂等快照、通知、职责权限、开放日历、改约和计划结束字段</td>
+</tr>
+<tr>
+<td>V6</td>
+<td>实体单册、条码、借阅关联、流转事件及存量数据转换</td>
+</tr>
+<tr>
+<td>V7</td>
+<td>图书候补、工单、时间线与论坛处理反馈</td>
+</tr>
+<tr>
+<td>V8</td>
+<td>空间时段候补</td>
+</tr>
+</tbody>
+</table></div>
+<p>Flyway 记录已执行版本与校验和，启动时按顺序补未执行迁移。已应用脚本不应再编辑来偷偷改变历史，否则其他环境无法确定怎样从旧结构到新结构，校验也可能失败。新的结构变化应追加 V9 等版本，而不是修改 V1。</p>
+<h3 id="topic-121">30.4 V6 如何处理没有采集过的历史</h3>
+<p>原系统只知道总数，没有每册身份。迁移先为书目生成单册，再为当时有效的借阅建立单册对应关系；已经结束的历史借阅保留原数据，不伪造“当年借的是第几册”。</p>
+<p>这是数据迁移中很重要的原则：可以转换已有信息，不能凭空补造过去没有记录的事实。历史中 copy_id 为空不必然是迁移失败，可能是正确表达未知。</p>
+<h3 id="topic-122">30.5 SQLite 到 MySQL 的迁移不是双向同步</h3>
+<p>原 neichang-space 使用 Node/SQLite；Java 版是独立复现。迁移脚本从一致性快照导出，导入 MySQL，保留主键、业务时间、用户、头像、预约和论坛等。旧 Cookie 会话与验证码不迁移。</p>
+<p>Import-Legacy 在目标已有用户时拒绝导入，避免覆盖正常数据。Verify-Migration 比较原快照与新库，正常使用后新增业务会形成合理差异；Verify-Update 适合比较更新前后的 MySQL 备份。</p>
+<p>迁移之后两份应用各自写自己的数据库，不会自动互相同步；继续使用时需要确定主版本。</p>
+<h3 id="topic-123">30.6 备份为什么与建表脚本不同</h3>
+<p>Flyway 脚本主要说明结构演变，不能还原用户昨天创建的帖子与借阅。Backup-Database 使用 mysqldump 的 single-transaction 和 hex-blob 等选项保存当前数据快照；对于 InnoDB，可在适当条件下获得一致事务快照，期间仍要避免并发 DDL 等破坏假设的操作。</p>
+<p>导出文件包含用户信息、哈希和头像等，不是适合公开展示的接口说明。恢复能力也需要单独验证，不能仅凭“备份文件存在”就保证一定可恢复。</p>
+<h2 id="chapter-31">31 测试覆盖与本次核验结果</h2>
+<h3 id="topic-124">31.1 后端用的是集成测试</h3>
+<p><code>WorkflowTest</code> 和 <code>OperationsTest</code> 使用 <code>@SpringBootTest</code> 启动 Spring 上下文，MockMvc 模拟 HTTP 分发，再访问配置的真实 MySQL。MockMvc 不是把 Service 全部替换成假的对象；它让测试不必启动一个外部浏览器，也能验证路由、身份、响应和数据库结果。</p>
+<p>普通测试使用事务回滚自己的变化；并发测试刻意不使用外层测试事务，让多个线程真正竞争已提交的夹具，再在 finally 中按本次生成的主键清理。</p>
+<h3 id="topic-125">31.2 两份测试类各自关注什么</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>测试类</th>
+<th>测试方法与主要关注点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WorkflowTest</td>
+<td>completeWorkflowsRollback：原有账号、论坛、预约、借阅流程与越权；registrationCodesAndAvatar：验证码和头像；concurrentInventoryAndReservations：并发库存与预约；legacyPasswordAndSeatQrWorkflow：旧密码和座位码；contentCategoriesSearchAndExampleMarkers：分类搜索与示例标识；missingResourceAndMalformedRequests：404 和错误请求；timeAndSqlBindings：时间与 SQL 参数转换</td>
+</tr>
+<tr>
+<td>OperationsTest</td>
+<td>equipmentV1Contract：设备兼容；phaseOneAtomicChangesNotificationsAndPermissions：原子改约与职责；copyReturnShelvingAndFifoWaitlist：归还上架与候补；ticketsOwnershipProgressAndModerationFeedback：工单权限与论坛反馈；importValidationIsAtomic：整批回滚；spaceQueueReservesOnlyAfterRelease：释放后候补；copyMovementAndLossDoNotInventAReturn：移位与遗失</td>
+</tr>
+</tbody>
+</table></div>
+<p>一个方法可能验证多个场景，因此“14 项测试”并不等于只有 14 个断言，也不等于所有异常组合都已覆盖。</p>
+<h3 id="topic-126">31.3 本次实际验证与既有记录</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>检查</th>
+<th>本次状态</th>
+<th>证据与限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>前端逻辑测试</td>
+<td>重新运行，9 项通过</td>
+<td>6 项裁剪几何、3 项 CSV</td>
+</tr>
+<tr>
+<td>前端类型检查</td>
+<td>重新运行通过</td>
+<td><code>vue-tsc --noEmit</code>；不代表 compat JS 全部受检查</td>
+</tr>
+<tr>
+<td>后端测试</td>
+<td>核对已有报告，14 项、0 失败、0 错误</td>
+<td>两份 surefire XML 各 7 项；本次没有重新连接业务库运行</td>
+</tr>
+<tr>
+<td>完整生产构建</td>
+<td>引用已有交付说明中的成功记录</td>
+<td>本次文档任务未重新执行完整 package</td>
+</tr>
+<tr>
+<td>UI 全流程</td>
+<td>本次未重新进行浏览器验收</td>
+<td>已有 docs 记录不能替代未来变更后的再次验证</td>
+</tr>
+</tbody>
+</table></div>
+<p>当前测试与本机应用使用同一专用业务库，尚未另建完全隔离的测试库。学习运行完整后端测试前，要理解它会执行真实数据库写操作，不能把它当成完全只读检查。</p>
+<h3 id="topic-127">31.4 测试不能代替哪些结论</h3>
+<p>并发测试通过能说明被测试的竞争场景没有超额成功，不等于有高并发性能指标；类型检查通过不等于所有业务字段都正确；接口测试通过不等于物理扫码枪、门禁、真实短信和所有移动设备都已经实机验收。</p>
+<h2 id="chapter-32">32 接口定位速查</h2>
+<p>以下为学习阅读索引，省略部分次要管理动作与完整字段。路径均含 <code>/api</code>；扩展字段和详细约定继续参考 <code>docs/SPACE-API.md</code>，设备以根目录契约为准。</p>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>常用路径</th>
+<th>首先看哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>初始化信息</td>
+<td>GET <code>/api/config</code></td>
+<td>BookingController.config</td>
+</tr>
+<tr>
+<td>认证</td>
+<td>POST <code>/api/login</code>、GET <code>/api/me</code>、POST <code>/api/logout</code></td>
+<td>AuthController、AuthService</td>
+</tr>
+<tr>
+<td>验证码</td>
+<td>POST <code>/api/auth/send-code</code>、<code>/api/register</code>、<code>/api/auth/reset-password</code></td>
+<td>AuthService</td>
+</tr>
+<tr>
+<td>资料</td>
+<td>GET/POST <code>/api/profile</code>、GET <code>/api/users/{id}/avatar</code></td>
+<td>AccountService</td>
+</tr>
+<tr>
+<td>可用性</td>
+<td>GET <code>/api/availability?floor=&amp;date=&amp;start=&amp;end=</code></td>
+<td>BookingService.availability</td>
+</tr>
+<tr>
+<td>预约</td>
+<td>GET/POST <code>/api/bookings</code>、POST <code>/api/bookings/{id}/cancel</code></td>
+<td>BookingService</td>
+</tr>
+<tr>
+<td>签到</td>
+<td>POST <code>/api/bookings/{id}/check-in</code>、GET/POST <code>/api/check-in/{token}</code></td>
+<td>BookingController、BookingService</td>
+</tr>
+<tr>
+<td>改约与提前结束</td>
+<td>POST <code>/api/space/bookings/{id}/reschedule</code>、<code>.../end</code></td>
+<td>DailyController、DailyService</td>
+</tr>
+<tr>
+<td>开放安排</td>
+<td>GET/POST <code>/api/space/calendar</code>、POST <code>.../preview</code></td>
+<td>CalendarService</td>
+</tr>
+<tr>
+<td>空间管理</td>
+<td><code>/api/admin/bookings</code>、<code>/api/admin/closure</code>、<code>/api/admin/seat-tag</code></td>
+<td>ManagementService</td>
+</tr>
+<tr>
+<td>书目</td>
+<td>GET <code>/api/library/books</code>、POST <code>/api/admin/books</code></td>
+<td>LibraryService</td>
+</tr>
+<tr>
+<td>借阅</td>
+<td>POST <code>/api/library/books/{id}/borrow</code>、GET <code>/api/library/loans</code></td>
+<td>LibraryService、CopyService</td>
+</tr>
+<tr>
+<td>单册</td>
+<td>GET <code>/api/space/library/copies</code>、POST <code>.../scan</code></td>
+<td>CirculationController、CopyService</td>
+</tr>
+<tr>
+<td>导入</td>
+<td>POST <code>/api/space/library/imports/preview</code>、<code>.../imports</code></td>
+<td>ImportService</td>
+</tr>
+<tr>
+<td>论坛</td>
+<td>GET/POST <code>/api/forum/posts</code>、POST <code>.../{id}/reply</code></td>
+<td>CommunityService</td>
+</tr>
+<tr>
+<td>反馈</td>
+<td>POST <code>/api/feedback</code>、POST <code>/api/admin/feedback/{id}</code></td>
+<td>CommunityService</td>
+</tr>
+<tr>
+<td>图书候补</td>
+<td>GET/POST <code>/api/space/waitlist</code>、POST <code>.../{id}/cancel</code></td>
+<td>WaitlistService</td>
+</tr>
+<tr>
+<td>预约候补</td>
+<td>GET/POST <code>/api/space/space-waitlist</code></td>
+<td>SpaceWaitlistService</td>
+</tr>
+<tr>
+<td>工单</td>
+<td>GET/POST <code>/api/space/tickets</code>、POST <code>.../{id}/events</code></td>
+<td>TicketService</td>
+</tr>
+<tr>
+<td>通知与待办</td>
+<td>GET <code>/api/space/notifications</code>、<code>/api/space/todos</code></td>
+<td>DailyService</td>
+</tr>
+<tr>
+<td>授权</td>
+<td>GET <code>/api/space/staff</code>、POST <code>.../{id}/permissions</code></td>
+<td>Actors、DailyService</td>
+</tr>
+<tr>
+<td>报告</td>
+<td>GET <code>/api/space/reports?startTime=&amp;endTime=</code></td>
+<td>ReportService</td>
+</tr>
+<tr>
+<td>设备兼容</td>
+<td><code>/api/equipments</code>、<code>/api/borrow-requests</code></td>
+<td>contract/GearController</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="chapter-33">33 推荐的源码阅读与动手顺序</h2>
+<h3 id="topic-128">33.1 按六个阶段逐步掌握</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>阅读范围</th>
+<th>读完后应能自己解释</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一阶段</td>
+<td>pom、application.yml、SpaceApplication、Bootstrap</td>
+<td>应用如何启动，环境变量从哪里来</td>
+</tr>
+<tr>
+<td>第二阶段</td>
+<td>Api、AuthController、AccountController、api.ts</td>
+<td>GET/POST、JSON、路径参数与统一响应</td>
+</tr>
+<tr>
+<td>第三阶段</td>
+<td>Store、SqlMapper、V1、LibraryService.books</td>
+<td>SQL 怎样执行，主键与关联如何使用</td>
+</tr>
+<tr>
+<td>第四阶段</td>
+<td>BookingService.reserve/action、DailyService</td>
+<td>状态机、半开区间、事务与并发冲突</td>
+</tr>
+<tr>
+<td>第五阶段</td>
+<td>Security、Actors、AuthService、OperationsSupport</td>
+<td>令牌、撤销、权限、幂等、验证码</td>
+</tr>
+<tr>
+<td>第六阶段</td>
+<td>CopyService、两类 Waitlist、TicketService、contract 包</td>
+<td>多对象一致性、任务调度、类型化建模</td>
+</tr>
+</tbody>
+</table></div>
+<p>不必一开始就逐行读完所有代码。先在浏览器做一个动作，找到接口，再顺着 Controller、Service、SQL 和表结构走一遍，比孤立背诵注解更容易建立联系。</p>
+<h3 id="topic-129">33.2 跟一次“确认上架”的具体阅读路线</h3>
+<p>先看 CirculationWorkspace.vue 的单册操作按钮；跟到 request 的状态提交；看 CirculationController.state 如何检查职责并调用 ops.mutate；再看 CopyService.state 对旧状态和新状态的允许集合；最后看 UPDATE、copy_events 与 admin_audit。</p>
+<p>你应能回答四个问题：谁能操作、什么状态允许上架、失败如何回滚、上架后为什么读者端的 available 会增加。能完整解释这一条链路，就已经掌握了本项目不少共性设计。</p>
+<h3 id="topic-130">33.3 六个适合入门的练习</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>练习</th>
+<th>建议修改范围</th>
+<th>完成标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>为工单列表增加类型筛选</td>
+<td>Vue 查询参数、Controller、TicketService 参数化 WHERE</td>
+<td>普通用户筛选后仍只能看到本人数据</td>
+</tr>
+<tr>
+<td>把一个简单请求改成 DTO</td>
+<td>先选新建咨询工单，理解与 Map 的差异</td>
+<td>字段类型清楚，错误响应仍一致</td>
+</tr>
+<tr>
+<td>给馆藏列表增加数据库分页</td>
+<td>LibraryService、前端列表、COUNT 与 LIMIT</td>
+<td>查询量不再随全部书目逐条无限增长</td>
+</tr>
+<tr>
+<td>改进候补提交键复用</td>
+<td>ServiceWorkspace.vue 的草稿与请求键状态</td>
+<td>同一草稿超时重试复用键，成功后换键</td>
+</tr>
+<tr>
+<td>把一个旧页面逐块迁移到 Vue</td>
+<td>先迁移只读列表，再迁移表单</td>
+<td>不再对同一节点混用 Vue 渲染与 innerHTML</td>
+</tr>
+<tr>
+<td>引入可替换的统一时间来源</td>
+<td>从 Actors 直接读系统时间的位置入手</td>
+<td>测试中可准确复现截止点边界</td>
+</tr>
+</tbody>
+</table></div>
+<p>修改状态规则时补有区分度的业务测试：例如“归还后尚未上架不能分配候补”，比单纯断言 getter 返回刚设置的值更有价值。</p>
+<h3 id="topic-131">33.4 调试时观察什么</h3>
+<p>浏览器 Network 面板先看请求 URL、方法、请求头、body、HTTP 状态和响应 code；Java 调试器在 Service 的锁后校验处打断点；MySQL 用只读 SELECT 查看关联记录；最后比较页面是否准确展示服务端结果。</p>
+<p>不要在共享截图、日志或学习笔记里复制真实 Bearer token、数据库密码和验证码渠道 token。排查认证问题通常只需说明是否携带请求头、返回的错误码和过期现象，不需要把凭据贴出来。</p>
+<h2 id="chapter-34">34 常见疑问和故障定位</h2>
+<h3 id="topic-132">34.1 已登录为什么还会 401</h3>
+<p>可能是令牌过期、签名密钥变更、退出时会话记录被删、密码重设撤销全部会话，或把设备域令牌用于学习空间接口。先看请求有没有带 Authorization，再看使用的是哪种登录响应，最后查看服务端会话逻辑。</p>
+<h3 id="topic-133">34.2 明明是管理员为什么还是 403</h3>
+<p>先确认登录的是哪个账号域。设备 admin 与学习空间 admin 位于不同表中。学习空间普通用户的工作人员职责也只覆盖被授予的权限，不会因为能管馆藏就自动能管论坛。</p>
+<h3 id="topic-134">34.3 MySQL 连接不上怎么办</h3>
+<p>先确认 MySQL 服务和端口，再确认 DB_URL、账号、库名与当前进程是否读到了凭据。不要把 yml 中的默认空密码误认成实际密码。换 Windows 用户后，旧 DPAPI 文件可能无法解密。</p>
+<h3 id="topic-135">34.4 前端改了但 8080 页面没有变化</h3>
+<p>8080 读取的是 static 目录中的已构建页面。修改 frontend/src 后，要访问 5173 热更新服务，或重新构建前端输出。若正运行打包 JAR，仅更新源码目录里的 static 还不会改变已有 JAR 内的文件，需要重新打包并重启。</p>
+<h3 id="topic-136">34.5 改了 Java 代码为什么热更新没生效</h3>
+<p>当前项目没有显式添加 Spring Boot DevTools。源码启动也不能自动等同于所有代码变更会热加载；需要按实际构建和运行方式重启或重新编译，不能把 Vite 的前端热更新理解成后端也会自动更新。</p>
+<h3 id="topic-137">34.6 二维码手机打不开</h3>
+<p>本机服务默认只监听 127.0.0.1，二维码默认 origin 是 localhost。外部手机要访问，需要另外配置服务可达地址、监听与网络，并通过合适部署方式提供页面。单改二维码字符串不会自动让服务从外网可访问。</p>
+<h3 id="topic-138">34.7 为什么状态操作返回 409</h3>
+<p>409 常表示请求格式是对的，但当前业务状态不能执行：如归还已归还的书、改约已签到预约、用同一幂等键发不同内容，或位置刚被别人预约。应刷新当前详情并显示具体原因，不应统一把所有 409 当成服务器坏了再无条件重发。</p>
+<h3 id="topic-139">34.8 只加 @Transactional 能防超借吗</h3>
+<p>不能。还需要保证同一书目的所有分配入口使用共同锁，并在锁后检查库存，配合单册状态条件更新和唯一约束。事务决定一组操作如何提交，锁决定竞争者如何协调。</p>
+<h3 id="topic-140">34.9 为什么不用 synchronized 代替 MySQL 行锁</h3>
+<p>synchronized 主要协调同一 JVM 里使用同一个监视器对象的线程；数据库锁协调访问同一个数据库的事务。未来如果有两个应用进程，各自的 Java 锁不会天然共享。业务最终写数据库，因此当前把资源竞争的协调点放在数据库中。</p>
+<p>但数据库行锁也不是万能分布式调度方案。多实例定时任务、任务领取、通知投递等仍需明确策略；不能仅凭行锁就宣称应用已完成多节点部署设计。</p>
+<h3 id="topic-141">34.10 带 Security starter 为什么还要自己查权限</h3>
+<p>当前过滤链主要区分公开接口与已认证接口，没有通过完整 authorities 映射统一声明每一项业务职责。角色与权限在 Actors 和 Service 中核验。这是现有实现方式，不是 Spring Security 自动替你推断了全部业务权限。</p>
+<h2 id="chapter-35">35 现有设计的取舍与后续改进</h2>
+<p>下面把已实现事实与建议分开，避免学习介绍把计划写成成果。</p>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>领域</th>
+<th>已实现</th>
+<th>合理的下一步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>业务分层</td>
+<td>Controller、Service、Store/MyBatis</td>
+<td>按业务分包，逐步引入 DTO 与专用 Mapper</td>
+</tr>
+<tr>
+<td>前端</td>
+<td>Vue 外壳、新运营组件、旧 compat 共存</td>
+<td>逐页迁移响应式组件，明确 DOM 所有权</td>
+</tr>
+<tr>
+<td>认证</td>
+<td>JWT、主域有效会话表、BCrypt 与旧密码升级</td>
+<td>增加密码登录限流、梳理密钥与域隔离策略</td>
+</tr>
+<tr>
+<td>请求可靠性</td>
+<td>三套明确的幂等处理、事务与唯一约束</td>
+<td>统一草稿重试键策略和接口语义</td>
+</tr>
+<tr>
+<td>库存一致性</td>
+<td>用户/资源/书目锁、单册状态、事件表</td>
+<td>检查全入口锁顺序，增加针对性并发覆盖</td>
+</tr>
+<tr>
+<td>通知</td>
+<td>数据库站内通知、去重提醒</td>
+<td>需要真实外部投递时设计重试与发件箱</td>
+</tr>
+<tr>
+<td>搜索与分页</td>
+<td>论坛与新列表分页、部分旧列表全量</td>
+<td>优化馆藏聚合、分页和查询次数</td>
+</tr>
+<tr>
+<td>权限</td>
+<td>职责权限、所有权检查</td>
+<td>有实际需求后再增加校区或楼层数据范围</td>
+</tr>
+<tr>
+<td>时间</td>
+<td>统一 UTC 保存为主、北京时间规则</td>
+<td>统一 Clock 使用，明确边界与旧格式差异</td>
+</tr>
+<tr>
+<td>测试</td>
+<td>真实 MySQL 集成测试、前端纯逻辑测试</td>
+<td>独立测试数据库，增加必要的浏览器关键路径测试</td>
+</tr>
+<tr>
+<td>可观测性</td>
+<td>统一错误、服务器日志、管理审计、响应 UUID</td>
+<td>将请求 ID 与日志关联，增加健康与业务指标</td>
+</tr>
+<tr>
+<td>部署</td>
+<td>本地启动、静态打包、可执行 JAR</td>
+<td>便携脚本、HTTPS、独立配置与备份恢复演练</td>
+</tr>
+</tbody>
+</table></div>
+<p>当前采用 Map、SQL 字符串与旧交互保留，是迁移与快速迭代的取舍。入门时先理解它如何工作，再有目标地改进，不需要一开始就添加微服务、缓存和消息队列。系统复杂度应跟业务规模与可验证需求一起增长。</p>
+<h2 id="chapter-36">36 术语与官方参考</h2>
+<h3 id="topic-142">36.1 术语速查</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>在本项目中的通俗理解</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bean</td>
+<td>Spring 容器负责创建和装配的对象</td>
+</tr>
+<tr>
+<td>IoC / DI</td>
+<td>对象装配由容器负责；依赖通过构造器等方式传入</td>
+</tr>
+<tr>
+<td>MVC</td>
+<td>接口分发、请求处理与表示层组织方式；本项目 REST 控制器主要输出 JSON</td>
+</tr>
+<tr>
+<td>DTO</td>
+<td>专门承载接口输入输出的数据类型，主模块尚未全面采用</td>
+</tr>
+<tr>
+<td>SQL Provider</td>
+<td>由 Java 方法生成 MyBatis 要执行的 SQL</td>
+</tr>
+<tr>
+<td>JDBC</td>
+<td>Java 与关系数据库交互的标准接口</td>
+</tr>
+<tr>
+<td>事务</td>
+<td>一组数据库修改一起提交或回滚的边界</td>
+</tr>
+<tr>
+<td>行锁</td>
+<td>对特定数据库记录的并发访问协调</td>
+</tr>
+<tr>
+<td>隔离级别</td>
+<td>一个事务怎样观察其他事务修改的规则</td>
+</tr>
+<tr>
+<td>幂等</td>
+<td>同一逻辑操作重试不重复产生业务效果</td>
+</tr>
+<tr>
+<td>指纹</td>
+<td>根据操作与规范化请求内容计算的摘要</td>
+</tr>
+<tr>
+<td>状态机</td>
+<td>不同状态允许哪些动作和后继状态的规则</td>
+</tr>
+<tr>
+<td>乐观式条件更新</td>
+<td>UPDATE 带预期旧状态，通过影响行数发现变化；不等于项目全面采用版本号乐观锁</td>
+</tr>
+<tr>
+<td>JWT</td>
+<td>可验签的身份声明令牌，默认并非加密内容</td>
+</tr>
+<tr>
+<td>Bearer</td>
+<td>持有令牌即能按其权限发请求的认证方式</td>
+</tr>
+<tr>
+<td>BCrypt / scrypt</td>
+<td>用于密码校验的慢哈希算法</td>
+</tr>
+<tr>
+<td>HMAC</td>
+<td>带服务端密钥的消息认证摘要</td>
+</tr>
+<tr>
+<td>SHA-256</td>
+<td>用于指纹等场景的摘要算法，单独使用不是本项目的完整密码保存方式</td>
+</tr>
+<tr>
+<td>Flyway migration</td>
+<td>有版本号、按顺序执行的数据库变更</td>
+</tr>
+<tr>
+<td>软删除</td>
+<td>保存删除标记而保留原记录</td>
+</tr>
+<tr>
+<td>审计</td>
+<td>记录谁在何时因何原因执行了管理操作</td>
+</tr>
+<tr>
+<td>Blob URL</td>
+<td>浏览器为内存二进制对象生成的临时显示地址</td>
+</tr>
+<tr>
+<td>BLOB</td>
+<td>数据库保存二进制内容的字段类型，与 Blob URL 不是一个层面的东西</td>
+</tr>
+<tr>
+<td>fixedDelay</td>
+<td>一轮执行结束后再等待指定时间启动下一轮</td>
+</tr>
+<tr>
+<td>轮询</td>
+<td>浏览器或后台按周期主动查询变化</td>
+</tr>
+<tr>
+<td>Webhook</td>
+<td>应用向配置的外部 HTTP 地址提交事件或投递请求</td>
+</tr>
+<tr>
+<td>JAR</td>
+<td>Java 打包文件；本项目可执行 JAR 包含应用与前端产物</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="topic-143">36.2 官方参考</h3>
+<p>项目实现以本地源码为依据；下列官方文档用于核对框架机制。不同版本文档中的示例可能与项目写法不同，阅读时先理解机制，再对照当前依赖版本。</p>
+<ol>
+<li><a href="https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html">Spring Framework 声明式事务与 @Transactional</a> — 默认回滚规则、代理调用与 self-invocation。</li>
+<li><a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-locking-reads.html">MySQL 8.0 InnoDB 锁定读</a> — FOR UPDATE、事务内锁定读。</li>
+<li><a href="https://mybatis.org/mybatis-3/sqlmap-xml.html">MyBatis 参数与结果映射</a> — 参数化绑定和 SQL 映射；主模块使用 Provider，不是复制其中 XML 架构。</li>
+<li><a href="https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html">Spring Security JWT Resource Server</a> — Bearer JWT 的解码、验证和请求认证。</li>
+<li><a href="https://cn.vuejs.org/guide/introduction.html">Vue 官方教程</a> — 组件、响应式与模板。</li>
+<li><a href="https://vite.dev/guide/">Vite 官方文档</a> — 开发服务器与构建。</li>
+<li><a href="https://pinia.vuejs.org/">Pinia 官方文档</a> — 状态管理。</li>
+</ol>
+<h3 id="topic-144">36.3 代码核对说明</h3>
+<p>本手册核对了当前 POM、前端依赖与配置、所有 V1—V8 迁移、主要 Controller/Service、安全与存储层、前端入口和请求层、头像与 CSV 核心逻辑、两份后端测试和运行脚本。示例中的资源 ID、业务时间和请求键需按实际数据替换，不能把讲解样例直接当作当前数据库中的有效记录。</p>
+<p>源码索引附在文末，建议把文档放在项目旁边阅读，按“类名 + 方法名”搜索。行号只对应核对时的源码，后续改动后应优先用符号名定位。</p>
+<h3 id="topic-145">36.4 后端关键符号定位</h3>
+<p>路径均相对于 <code>src/main/java/cn/neichang/space/</code>。下列行号由当前源码自动提取，便于首次定位。</p>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>关键符号及行号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SpaceApplication.java</code></td>
+<td><code>public static void main</code> · 第 12 行<br/><code>Clock clock(</code> · 第 17 行</td>
+</tr>
+<tr>
+<td><code>Api.java</code></td>
+<td><code>record Envelope</code> · 第 10 行<br/><code>static String text</code> · 第 56 行<br/><code>class Errors</code> · 第 91 行</td>
+</tr>
+<tr>
+<td><code>Security.java</code></td>
+<td><code>SecretKey signingKey</code> · 第 21 行<br/><code>JwtDecoder decoder</code> · 第 33 行<br/><code>SecurityFilterChain filters</code> · 第 40 行</td>
+</tr>
+<tr>
+<td><code>Actors.java</code></td>
+<td><code>Map&lt;String, Object&gt; current</code> · 第 18 行<br/><code>Set&lt;String&gt; permissions</code> · 第 44 行<br/><code>Map&lt;String, Object&gt; staff</code> · 第 56 行</td>
+</tr>
+<tr>
+<td><code>SqlMapper.java</code></td>
+<td><code>interface SqlMapper</code> · 第 7 行<br/><code>public static String sql</code> · 第 31 行</td>
+</tr>
+<tr>
+<td><code>Store.java</code></td>
+<td><code>List&lt;Map&lt;String, Object&gt;&gt; list</code> · 第 14 行<br/><code>void userLock</code> · 第 47 行<br/><code>void audit</code> · 第 51 行</td>
+</tr>
+<tr>
+<td><code>AuthService.java</code></td>
+<td><code>boolean matches</code> · 第 78 行<br/><code>Object loginResult</code> · 第 98 行<br/><code>ResponseEntity&lt;Api.Envelope&gt; login(</code> · 第 119 行<br/><code>ResponseEntity&lt;Api.Envelope&gt; sendCode</code> · 第 146 行<br/><code>ResponseEntity&lt;Api.Envelope&gt; register</code> · 第 233 行</td>
+</tr>
+<tr>
+<td><code>BookingService.java</code></td>
+<td><code>public void settle</code> · 第 27 行<br/><code>Map&lt;String, Object&gt; availability</code> · 第 79 行<br/><code>public Object reserve</code> · 第 184 行<br/><code>public Object action</code> · 第 256 行</td>
+</tr>
+<tr>
+<td><code>Catalog.java</code></td>
+<td><code>static String lastDate</code> · 第 46 行<br/><code>Map&lt;String, Object&gt; issue</code> · 第 52 行</td>
+</tr>
+<tr>
+<td><code>OperationsSupport.java</code></td>
+<td><code>void notify</code> · 第 60 行<br/><code>JsonNode canonical</code> · 第 72 行<br/><code>public ResponseEntity&lt;Api.Envelope&gt; mutate</code> · 第 87 行</td>
+</tr>
+<tr>
+<td><code>CalendarService.java</code></td>
+<td><code>Map&lt;String, Object&gt; issue</code> · 第 44 行<br/><code>Object create</code> · 第 116 行<br/><code>Object preview</code> · 第 184 行</td>
+</tr>
+<tr>
+<td><code>DailyService.java</code></td>
+<td><code>Object reschedule</code> · 第 35 行<br/><code>Object endEarly</code> · 第 111 行<br/><code>public void reminders</code> · 第 228 行</td>
+</tr>
+<tr>
+<td><code>ManagementService.java</code></td>
+<td><code>Object closure</code> · 第 123 行<br/><code>Object tag</code> · 第 171 行</td>
+</tr>
+<tr>
+<td><code>AccountService.java</code></td>
+<td><code>Object save</code> · 第 25 行<br/><code>ResponseEntity&lt;byte[]&gt; avatar</code> · 第 64 行</td>
+</tr>
+<tr>
+<td><code>LibraryService.java</code></td>
+<td><code>Object borrow</code> · 第 177 行<br/><code>Object action</code> · 第 287 行</td>
+</tr>
+<tr>
+<td><code>CopyService.java</code></td>
+<td><code>void reserve</code> · 第 106 行<br/><code>Object state</code> · 第 206 行<br/><code>Object scan</code> · 第 241 行</td>
+</tr>
+<tr>
+<td><code>WaitlistService.java</code></td>
+<td><code>Object allocate</code> · 第 87 行<br/><code>public void process</code> · 第 149 行</td>
+</tr>
+<tr>
+<td><code>SpaceWaitlistService.java</code></td>
+<td><code>Object join</code> · 第 32 行<br/><code>Object allocate</code> · 第 111 行<br/><code>public void process</code> · 第 205 行</td>
+</tr>
+<tr>
+<td><code>ImportService.java</code></td>
+<td><code>List&lt;Map&lt;String, Object&gt;&gt; rows(</code> · 第 19 行<br/><code>Object commit</code> · 第 62 行</td>
+</tr>
+<tr>
+<td><code>CommunityService.java</code></td>
+<td><code>Object deletion</code> · 第 199 行<br/><code>Object moderate</code> · 第 274 行</td>
+</tr>
+<tr>
+<td><code>TicketService.java</code></td>
+<td><code>Object create</code> · 第 78 行<br/><code>Object update</code> · 第 123 行</td>
+</tr>
+<tr>
+<td><code>ReportService.java</code></td>
+<td><code>Object report</code> · 第 18 行</td>
+</tr>
+<tr>
+<td><code>contract/ContractGateway.java</code></td>
+<td><code>public ResponseEntity&lt;?&gt; login</code> · 第 44 行</td>
+</tr>
+<tr>
+<td><code>contract/ContractIdentity.java</code></td>
+<td><code>static Domain.Actor actor</code> · 第 6 行</td>
+</tr>
+<tr>
+<td><code>contract/GearService.java</code></td>
+<td><code>public Created addBorrow</code> · 第 113 行<br/><code>private Created idempotent</code> · 第 209 行</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="topic-146">36.5 前端与工程定位</h3>
+<div aria-label="可横向滚动的数据表" class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>阅读点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>frontend/src/main.ts</code></td>
+<td>Vue、Pinia 与 Router 入口</td>
+</tr>
+<tr>
+<td><code>frontend/src/App.vue</code></td>
+<td>页面骨架与 compat 动态加载</td>
+</tr>
+<tr>
+<td><code>frontend/src/api.ts</code></td>
+<td>Fetch、令牌变更保护、401、受保护头像</td>
+</tr>
+<tr>
+<td><code>frontend/src/session.ts</code></td>
+<td>Pinia 令牌与 sessionStorage</td>
+</tr>
+<tr>
+<td><code>frontend/src/compat/app.js</code></td>
+<td>route、scheduleQuery、bookingDialog、initialize</td>
+</tr>
+<tr>
+<td><code>frontend/src/components/DailyWorkspace.vue</code></td>
+<td>通知、开放日历、工作人员授权</td>
+</tr>
+<tr>
+<td><code>frontend/src/components/CirculationWorkspace.vue</code></td>
+<td>单册、扫码办理、CSV 导入</td>
+</tr>
+<tr>
+<td><code>frontend/src/components/ServiceWorkspace.vue</code></td>
+<td>候补、工单、反馈</td>
+</tr>
+<tr>
+<td><code>frontend/src/components/ReportWorkspace.vue</code></td>
+<td>区间与快照报告、JSON 导出</td>
+</tr>
+<tr>
+<td><code>frontend/src/components/AvatarCropper.vue</code></td>
+<td>原图坐标、Pointer Events、Canvas 输出</td>
+</tr>
+<tr>
+<td><code>frontend/src/crop-geometry.ts</code></td>
+<td>可单独测试的裁剪几何</td>
+</tr>
+<tr>
+<td><code>frontend/src/csv.ts</code></td>
+<td>CSV 状态机与表头映射</td>
+</tr>
+<tr>
+<td><code>frontend/vite.config.ts</code></td>
+<td>5173、8080 代理、输出 static</td>
+</tr>
+<tr>
+<td><code>scripts/Build.ps1</code>、<code>Start-Dev.ps1</code></td>
+<td>从源码到可执行 JAR</td>
+</tr>
+<tr>
+<td><code>src/test/java/cn/neichang/space/WorkflowTest.java</code></td>
+<td>旧功能与并发集成测试</td>
+</tr>
+<tr>
+<td><code>src/test/java/cn/neichang/space/OperationsTest.java</code></td>
+<td>新运营、候补、工单、兼容模块测试</td>
+</tr>
+<tr>
+<td><code>src/main/resources/db/migration/V1__schema.sql</code> 至 <code>V8__space_waitlist.sql</code></td>
+<td>按版本理解数据库演进</td>
+</tr>
+</tbody>
+</table></div>
+<div class="end-note">建议第一次阅读先走通一个完整业务，再回到事务、权限和幂等章节复习。理解“这个校验保护了什么业务事实”，比单独背下框架名称更有帮助。</div>
+</article><p class="footer-note">内厂学习空间 Java 版学习手册 · 配置和实现按核对日期记录 · 离线可读</p></main><a class="back-top" href="#top">回到开头</a><script>
+const links=[...document.querySelectorAll('.toc a')];
+document.querySelector('#toc-search').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();links.forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(q));});
+document.querySelector('.mobile-toggle').addEventListener('click',()=>{document.body.classList.toggle('nav-open');document.querySelector('.mobile-toggle').setAttribute('aria-expanded',String(document.body.classList.contains('nav-open')));});
+links.forEach(a=>a.addEventListener('click',()=>{document.body.classList.remove('nav-open');document.querySelector('.mobile-toggle').setAttribute('aria-expanded','false');}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('nav-open');document.querySelector('.mobile-toggle').setAttribute('aria-expanded','false');}});
+document.querySelector('#print-guide').addEventListener('click',()=>window.print());
+let ticking=false;function update(){const heads=[...document.querySelectorAll('h2[id]')];let current=heads[0];for(const h of heads){if(h.getBoundingClientRect().top<160)current=h;}links.forEach(a=>{const active=a.hash==='#'+current?.id;a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');});const max=document.documentElement.scrollHeight-innerHeight;document.querySelector('.progress i').style.width=(max>0?Math.max(0,Math.min(100,scrollY/max*100)):0)+'%';ticking=false;}addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(update);ticking=true;}},{passive:true});update();
+</script></body></html>

@@ -1,0 +1,30 @@
+server:
+  address: 127.0.0.1
+  port: ${APP_PORT:8080}
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/neichang_space_java?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true}
+    username: ${DB_USER:neichang_java}
+    password: ${DB_PASSWORD:}
+  flyway:
+    locations: classpath:db/migration
+  mail:
+    port: 465
+    properties:
+      "[mail.smtp.auth]": true
+      "[mail.smtp.ssl.enable]": true
+      "[mail.smtp.ssl.checkserveridentity]": true
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+    arg-name-based-constructor-auto-mapping: true
+app:
+  demo: ${DEMO_MODE:true}
+  jwt-key: ${APP_JWT_KEY:}
+  public-origin: ${PUBLIC_ORIGIN:http://localhost:8080}
+  ai:
+    url: ${AI_SERVICE_URL:http://127.0.0.1:8091}
+    service-key: ${AI_SERVICE_KEY:}

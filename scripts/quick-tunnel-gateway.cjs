@@ -1,0 +1,109 @@
+const http = require('node:http');
+const { createHash, createHmac, timingSafeEqual } = require('node:crypto');
+
+const [, , gatewayPort, appPort] = process.argv;
+const password = process.env.NEICHANG_TUNNEL_PASSWORD;
+const accessPath = '/__tunnel/access';
+const cookieName = '__Host-neichang_tunnel';
+if (!password || password.length < 24) throw new Error('Missing tunnel access password');
+const session = createHmac('sha256', password).update(cookieName).digest('hex');
+const rememberLocation = "if (!document.getElementById('next').value) document.getElementById('next').value = location.pathname + location.search + location.hash;";
+const scriptHash = createHash('sha256').update(rememberLocation).digest('base64');
+
+function matches(value, expected) {
+  const actual = Buffer.from(value ?? '');
+  const correct = Buffer.from(expected);
+  return actual.length === correct.length && timingSafeEqual(actual, correct);
+}
+
+function deny(response, status = 401, next = '') {
+  const nextValue = next.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+  response.writeHead(status, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Content-Security-Policy': `default-src 'none'; script-src 'sha256-${scriptHash}'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
+    'Referrer-Policy': 'no-referrer',
+  });
+  response.end(`<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>内厂学习空间 · 外网访问</title>
+    <style>body{font:1rem system-ui,sans-serif;margin:4rem auto;padding:0 1rem;max-width:26rem}
+    label,input,button{display:block;margin:.75rem 0;font:inherit}input,button{padding:.5rem}</style>
+    <h1>内厂学习空间</h1><form method="post" action="${accessPath}">
+    ${status === 403 ? '<p>访问口令有误，请重试。</p>' : ''}
+    <input id="next" name="next" type="hidden" value="${nextValue}">
+    <label for="password">外网访问口令</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit">进入网站</button></form><script>${rememberLocation}</script></html>`);
+}
+
+function access(request, response) {
+  if (request.headers['content-type']?.split(';', 1)[0] !== 'application/x-www-form-urlencoded') {
+    response.writeHead(415, { 'Cache-Control': 'no-store' }).end();
+    return;
+  }
+  let body = '';
+  request.setEncoding('utf8');
+  request.on('data', (chunk) => {
+    body += chunk;
+    if (body.length > 8192) request.destroy();
+  });
+  request.on('end', () => {
+    const form = new URLSearchParams(body);
+    const requested = form.get('next') ?? '/';
+    const next = requested.startsWith('/') && !requested.startsWith('//') &&
+      !/[^\x21-\x7e]|\\/.test(requested) &&
+      requested !== accessPath ? requested : '/';
+    if (!matches(form.get('password'), password)) {
+      deny(response, 403, next);
+      return;
+    }
+    response.writeHead(303, {
+      Location: next,
+      'Set-Cookie': `${cookieName}=${session}; Path=/; Secure; HttpOnly; SameSite=Lax`,
+      'Cache-Control': 'no-store',
+    }).end();
+  });
+}
+
+function endToEndHeaders(incoming) {
+  const headers = { ...incoming };
+  for (const name of (headers.connection ?? '').toLowerCase().split(',')) delete headers[name.trim()];
+  for (const name of ['connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization',
+    'proxy-connection', 'te', 'trailer', 'transfer-encoding', 'upgrade']) delete headers[name];
+  return headers;
+}
+
+const server = http.createServer((request, response) => {
+  request.on('error', () => response.destroy());
+  if (request.method === 'POST' && request.url === accessPath) {
+    access(request, response);
+    return;
+  }
+  const cookies = (request.headers.cookie ?? '').split(';').map((part) => part.trim());
+  const gateCookie = cookies.find((part) => part.startsWith(`${cookieName}=`));
+  if (!matches(gateCookie?.slice(cookieName.length + 1), session)) {
+    deny(response);
+    return;
+  }
+  const headers = endToEndHeaders(request.headers);
+  headers.host = `127.0.0.1:${appPort}`;
+  const remainingCookies = cookies.filter((part) => part && !part.startsWith(`${cookieName}=`));
+  if (remainingCookies.length) headers.cookie = remainingCookies.join('; ');
+  else delete headers.cookie;
+
+  const upstream = http.request({ hostname: '127.0.0.1', port: appPort,
+    method: request.method, path: request.url, headers }, (reply) => {
+    response.writeHead(reply.statusCode, { ...endToEndHeaders(reply.headers), 'cache-control': 'private, no-store' });
+    reply.on('error', () => response.destroy());
+    reply.pipe(response);
+  });
+  upstream.on('error', () => {
+    if (response.headersSent) response.destroy();
+    else response.writeHead(502, { 'Cache-Control': 'no-store' }).end('Java application is unavailable.');
+  });
+  response.on('close', () => upstream.destroy());
+  request.pipe(upstream);
+});
+
+server.listen(Number(gatewayPort), '127.0.0.1');

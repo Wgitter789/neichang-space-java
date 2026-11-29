@@ -1,0 +1,17 @@
+{
+  "books": [
+    {"code":"technology","label":"计算机与技术","tone":"sage"},
+    {"code":"literature","label":"文学与小说","tone":"rose"},
+    {"code":"history","label":"历史与文化","tone":"sand"},
+    {"code":"science","label":"自然与科普","tone":"blue"},
+    {"code":"humanities","label":"人文与心理","tone":"lilac"},
+    {"code":"learning","label":"学习与成长","tone":"olive"}
+  ],
+  "forum": [
+    {"code":"notice","label":"馆务公告"},
+    {"code":"study","label":"学习交流"},
+    {"code":"reading","label":"读书分享"},
+    {"code":"tech","label":"技术讨论"},
+    {"code":"help","label":"求助与建议"}
+  ]
+}

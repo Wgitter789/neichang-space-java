@@ -1,0 +1,522 @@
+/* Structural styles. Visual tokens and component states are in theme.css. */
+* {
+  box-sizing:border-box
+}
+[hidden] {
+  display:none!important
+}
+body {
+  min-width:0;
+  margin:0;
+  min-height:100vh
+}
+a {
+  color:inherit;
+  text-decoration:none
+}
+button,input,select,textarea {
+  font:inherit;
+  color:inherit
+}
+button {
+  cursor:pointer
+}
+h1,h2,p {
+  margin:0
+}
+.visually-hidden {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap
+}
+.skip {
+  position:fixed;
+  top:-100px;
+  left:12px;
+  padding:12px;
+  z-index:40
+}
+.skip:focus {
+  top:12px
+}
+.brand {
+  display:inline-flex;
+  align-items:center;
+  white-space:nowrap;
+  font-weight:710
+}
+.brand-mark {
+  display:grid;
+  grid-template-columns:repeat(2,5px);
+  place-content:center;
+  gap:3px
+}
+.brand-mark i {
+  width:5px;
+  height:5px;
+  border-radius:1px
+}
+.nav a {
+  white-space:nowrap
+}
+.filters {
+  display:grid
+}
+.filters>label,.time-fields {
+  min-width:0
+}
+.filters>label:not(:first-child),.time-fields {
+  border-left:1px solid
+}
+.filters label {
+  display:grid
+}
+.filters input,.filters select {
+  min-width:0;
+  width:100%;
+  padding:0 2px 0 0;
+  background:transparent;
+  border:0
+}
+.filters .time-entry {
+  padding-inline:6px;
+  border-radius:5px;
+  font-variant-numeric:tabular-nums
+}
+.time-fields {
+  display:grid;
+  align-items:end;
+  gap:12px;
+  grid-template-columns:1fr auto 1fr
+}
+.time-dash {
+  padding-bottom:3px
+}
+.work-grid {
+  display:grid;
+  align-items:start
+}
+.map-card {
+  min-width:0
+}
+.map-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px
+}
+.availability-badge {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  white-space:nowrap
+}
+.availability-badge i {
+  width:6px;
+  height:6px;
+  border-radius:50%
+}
+.map-toolbar,.map-footer {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:9px
+}
+.legend {
+  display:flex;
+  flex-wrap:wrap
+}
+.legend span {
+  display:inline-flex;
+  align-items:center;
+  gap:5px
+}
+.legend i {
+  width:10px;
+  height:10px;
+  border-radius:3px;
+  border:1px solid currentColor
+}
+.quiet {
+  border:0;
+  background:transparent
+}
+.plan-scroller {
+  overflow-x:auto
+}
+.plan-edge {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  letter-spacing:.09em
+}
+.window-line {
+  flex:1;
+  border-top:2px dashed
+}
+.plan-zones {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr))
+}
+.zone {
+  min-width:0
+}
+.zone h3 {
+  font-weight:650;
+  margin-top:0
+}
+.desk {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr))
+}
+.desk+.desk {
+  border-top:1px dashed
+}
+.tabletop {
+  grid-column:1/-1;
+  border:1px solid
+}
+.position {
+  min-width:0;
+  border:1px solid;
+  padding:1px 0;
+  font-weight:650;
+  font-variant-numeric:tabular-nums
+}
+.aisle {
+  padding:5px 0;
+  text-align:center;
+  border-block:1px dashed
+}
+.plan-bottom {
+  display:flex;
+  gap:8px;
+  align-items:center;
+  justify-content:space-between;
+  font-size:11px;
+  margin-top:8px
+}
+.plan-bottom span {
+  padding:3px 8px;
+  border:1px solid;
+  border-radius:5px
+}
+.rooms {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  min-height:235px;
+  align-items:stretch
+}
+.room {
+  display:grid;
+  align-content:center;
+  justify-items:center;
+  padding:10px 4px
+}
+.room span {
+  font-weight:500
+}
+.room-table {
+  width:48%;
+  border:1px solid currentColor;
+  border-radius:18px;
+  opacity:.58
+}
+.inspector {
+  min-width:0
+}
+.inspector-heading p:not(.eyebrow) {
+  line-height:1.6
+}
+.window-summary {
+  border-block:1px solid;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px
+}
+.window-summary div {
+  display:grid;
+  gap:5px
+}
+.window-summary strong {
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap
+}
+.duration {
+  white-space:nowrap
+}
+.timeline {
+  margin:9px 0 4px
+}
+.track {
+  position:relative;
+  height:28px
+}
+.track::before,.range-fill,.busy-block {
+  position:absolute;
+  top:9px;
+  height:10px;
+  border-radius:5px
+}
+.track::before {
+  content:"";
+  inset-inline:0
+}
+.range-fill {
+  border:1px solid;
+  pointer-events:none
+}
+.track input {
+  position:absolute;
+  inset:0;
+  width:100%;
+  margin:0;
+  padding:0;
+  background:transparent;
+  appearance:none;
+  -webkit-appearance:none;
+  pointer-events:none;
+  z-index:1
+}
+.track input::-webkit-slider-thumb {
+  appearance:none;
+  width:14px;
+  height:22px;
+  border-radius:5px;
+  cursor:ew-resize;
+  pointer-events:auto
+}
+.track input::-moz-range-thumb {
+  width:14px;
+  height:22px;
+  border-radius:5px;
+  cursor:ew-resize;
+  pointer-events:auto
+}
+.ticks {
+  display:flex;
+  justify-content:space-between;
+  font-variant-numeric:tabular-nums
+}
+.busy-caption {
+  line-height:1.55
+}
+#people-field {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:14px
+}
+#people {
+  width:75px
+}
+.primary {
+  width:100%
+}
+.inspector-footer p {
+  text-align:center;
+  margin-top:7px
+}
+.status-message {
+  margin:0 15px 9px;
+  border-radius:8px
+}
+.inspector .status-message {
+  margin-inline:0
+}
+.footer {
+  display:flex;
+  justify-content:space-between;
+  align-items:center
+}
+.dialog {
+  overflow:auto
+}
+.dialog-head {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:20px
+}
+.dialog p {
+  margin-bottom:10px
+}
+.close {
+  font-size:21px
+}
+.dialog form,.auth-card form {
+  display:grid
+}
+.dialog label,.auth-card label {
+  display:grid
+}
+.dialog select,.dialog textarea {
+  width:100%
+}
+.dialog .status-message,.auth-card .status-message {
+  margin:0
+}
+.record {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  border-bottom:1px solid var(--line)
+}
+.record:last-child {
+  border-bottom:0
+}
+.record p {
+  margin-top:5px
+}
+.actions {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap
+}
+.toast {
+  position:fixed;
+  left:50%;
+  transform:translateX(-50%);
+  max-width:calc(100% - 24px)
+}
+.forum-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px
+}
+.forum-controls {
+  display:flex;
+  flex-wrap:wrap;
+  width:fit-content
+}
+.forum-controls button {
+  background:none
+}
+.forum-link {
+  overflow-wrap:anywhere
+}
+.forum-detail,.forum-replies {
+  display:grid;
+  gap:12px
+}
+.forum-detail h2 {
+  overflow-wrap:anywhere
+}
+.forum-replies {
+  border-top:1px solid;
+  margin-top:18px
+}
+.forum-replies h3 {
+  margin:0;
+  font-size:17px
+}
+.forum-answer {
+  display:grid;
+  gap:5px;
+  border-bottom:1px solid
+}
+.forum-answer:last-child {
+  border-bottom:0
+}
+.forum-answer>.quiet {
+  justify-self:start
+}
+.user-content {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere
+}
+.forum-pages {
+  display:flex;
+  gap:15px;
+  margin-top:14px
+}
+#feedback-list,#moderation-list {
+  max-height:60vh;
+  overflow:auto;
+  padding-inline:3px
+}
+.dialog .check-line {
+  flex-direction:row;
+  align-items:center
+}
+.code-input {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:end
+}
+.auth-card input {
+  width:100%;
+  min-width:0
+}
+.auth-entry {
+  display:grid;
+  justify-items:stretch
+}
+.auth-card .primary {
+  width:100%
+}
+#auth-retry {
+  margin-top:12px
+}
+.scan-card {
+  width:min(460px,100%);
+  display:grid;
+  gap:14px
+}
+.scan-card h2 {
+  font-size:24px
+}
+.scan-card>p:not(.status-message) {
+  font-size:14px;
+  line-height:1.55
+}
+.scan-card .status-message {
+  margin:0
+}
+.qr-card {
+  margin:0 auto 12px;
+  padding:12px;
+  width:fit-content;
+  display:grid;
+  justify-items:center;
+  gap:4px;
+  background:#fff;
+  color:#111;
+  border-radius:8px
+}
+.qr-card img {
+  max-width:100%;
+  height:auto
+}
+.qr-card span {
+  font-size:13px
+}
+@media print {
+  body:has(#dialog[data-print][open]) {
+    background:#fff
+  }
+  body:has(#dialog[data-print][open])>:not(#dialog) {
+    display:none!important
+  }
+  #dialog[data-print][open] {
+    display:block;
+    position:static;
+    margin:0;
+    width:auto
+  }
+  #dialog[data-print]::backdrop {
+    display:none
+  }
+  #dialog[data-print] .dialog-head,#dialog[data-print] .actions {
+    display:none
+  }
+}
