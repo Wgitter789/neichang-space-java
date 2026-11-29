@@ -26,8 +26,11 @@ class CommunityController {
   }
 
   @GetMapping("/forum/posts/{id}")
-  Object detail(@PathVariable long id, @RequestParam(defaultValue = "1") int page) {
-    return service.detail(id, page);
+  Object detail(
+      @PathVariable long id,
+      @RequestParam(defaultValue = "1") int page,
+      @RequestParam(required = false) Long replyId) {
+    return service.detail(id, page, replyId);
   }
 
   @PostMapping("/forum/posts/{id}/reply")

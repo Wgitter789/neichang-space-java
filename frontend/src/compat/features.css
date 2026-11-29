@@ -5,6 +5,10 @@
 .danger-text { color: #a04c42; }
 .author-post { display: flex; gap: 14px; align-items: center; min-width: 0; }
 .forum-detail .record-meta, .forum-answer .record-meta { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.forum-answer { scroll-margin-block: 16px; }
+.forum-reply-context { margin: 10px 0; padding: 5px 12px; border-left: 2px solid var(--line-strong); background: var(--paper-raised); }
+.forum-reply-context button { font-weight: 650; text-align: left; }
+.forum-reply-context p { margin: 0 0 3px; color: var(--muted); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .section-back { display: inline-flex; align-items: center; gap: 8px; width: fit-content; margin-bottom: 14px; scroll-margin-top: 16px; text-decoration: none; }
 .section-back svg { flex: none; }
 .book-detail-actions { margin-bottom: 14px; }

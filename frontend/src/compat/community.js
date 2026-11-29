@@ -82,16 +82,37 @@ export function createCommunity({ $, api, escape, user, showDialog, closeDialog,
       toast('举报已提交，管理员会处理');
     });
   }
-  function reply(postId) {
+  function reply(postId, parent) {
     if (!user()) return;
-    showDialog('回复帖子', '<form id="reply-form"><label>回复内容<textarea name="body" rows="5" maxlength="600" required></textarea></label>' +
-      error + '<button class="primary">发表回复</button></form>');
+    const title = parent ? '回复评论' : '发表评论';
+    const context = parent ? '<p class="record-meta">回复 ' + escape(parent.author) + '</p>' : '';
+    showDialog(title, '<form id="reply-form">' + context +
+      '<label>内容<textarea name="body" rows="5" maxlength="600" required></textarea></label>' +
+      error + '<button class="primary">' + title + '</button></form>');
+    const form = $('reply-form');
     submitDialog('reply-form', async ({ body }) => {
-      await api('forum/posts/' + postId + '/reply', { body });
+      const saved = await api('forum/posts/' + postId + '/reply', { body, parentReplyId: parent?.id });
+      if (!form.isConnected || !$('dialog').open) return;
       closeDialog();
-      await render(postId);
-      toast('回复已发表');
+      if (lastPostId === postId && !$('forum').hidden) await render(postId, saved.id);
+      toast(parent ? '回复已发表' : '评论已发表');
     });
+  }
+
+  function commentMarkup(item) {
+    const parent = item.inReplyTo;
+    let context = '';
+    if (parent?.available) {
+      context = `<blockquote class="forum-reply-context"><button class="quiet" type="button"
+        data-jump-reply="${parent.id}" aria-label="查看 ${escape(parent.author)} 的原评论">回复 ${escape(parent.author)}</button>
+        <p>${escape(parent.excerpt)}</p></blockquote>`;
+    } else if (parent) context = '<p class="record-meta">原评论已不可见</p>';
+    return `<article class="forum-answer" id="forum-comment-${item.id}" tabindex="-1"><p class="record-meta">${
+      avatarMarkup({ name: item.author, avatar: item.avatar }, escape)
+    }${articleMeta(item.author, item.createdAt)}</p>${context}<p class="user-content">${escape(item.body)}</p>
+      <div class="actions"><button class="quiet" data-reply-to="${item.id}" type="button">回复</button>
+      <button class="quiet" data-report-reply="${item.id}" type="button">举报</button>${item.canDelete ?
+        `<button class="quiet danger-text" data-delete-reply="${item.id}" type="button">删除</button>` : ''}</div></article>`;
   }
 
   function controls(pageNumber, hasMore, onChange) {
@@ -103,7 +124,7 @@ export function createCommunity({ $, api, escape, user, showDialog, closeDialog,
     $('forum-next')?.addEventListener('click', () => onChange(pageNumber + 1));
   }
 
-  async function render(postId) {
+  async function render(postId, anchor) {
     if (!user()) return;
     const request = ++loadId;
     const previousPostId = lastPostId;
@@ -144,30 +165,47 @@ export function createCommunity({ $, api, escape, user, showDialog, closeDialog,
         }
         return;
       }
-      const result = await api('forum/posts/' + postId + '?page=' + replyPage);
+      const query = new URLSearchParams({ page: String(replyPage) });
+      if (anchor != null) query.set('replyId', String(anchor));
+      const result = await api('forum/posts/' + postId + '?' + query);
       if (request !== loadId) return;
       const { post, replies } = result;
+      replyPage = result.page ?? replyPage;
       $('forum-content').innerHTML = '<div class="forum-detail"><p class="record-meta">' +
         avatarMarkup({name:post.author,avatar:post.avatar},escape) + escape(name(post.category)) + ' · ' + articleMeta(post.author, post.createdAt) + '</p>' + (post.isDemo?'<p class="example-note">示例内容 · 由系统演示账号提供，用于体验分类与讨论功能。</p>':'') + '<h2>' + escape(post.title) +
-        '</h2><p class="user-content">' + escape(post.body) + '</p><div class="actions"><button class="quiet" id="forum-reply" type="button">回复</button>' +
-        '<button class="quiet" id="forum-report" type="button">举报</button>' + (post.canDelete ? '<button class="quiet danger-text" id="forum-delete" type="button">删除帖子</button>' : '') + '</div></div><div class="forum-replies"><h3>回复</h3>' +
-        (replies.length ? replies.map((item) => '<article class="forum-answer"><p class="record-meta">' +
-          avatarMarkup({name:item.author,avatar:item.avatar},escape) + articleMeta(item.author, item.createdAt) + '</p><p class="user-content">' + escape(item.body) + '</p>' +
-          '<div class="actions"><button class="quiet" data-report-reply="' + item.id + '" type="button">举报回复</button>' + (item.canDelete ? '<button class="quiet danger-text" data-delete-reply="' + item.id + '" type="button">删除回复</button>' : '') + '</div></article>').join('') :
-          '<p class="record-meta">暂无回复。</p>') + '</div>';
+        '</h2><p class="user-content">' + escape(post.body) + '</p><div class="actions"><button class="quiet" id="forum-reply" type="button">评论帖子</button>' +
+        '<button class="quiet" id="forum-report" type="button">举报</button>' + (post.canDelete ? '<button class="quiet danger-text" id="forum-delete" type="button">删除帖子</button>' : '') + '</div></div><div class="forum-replies"><h3>评论</h3>' +
+        (replies.length ? replies.map(commentMarkup).join('') : '<p class="record-meta">暂无评论。</p>') + '</div>';
       $('forum-delete')?.addEventListener('click', () => deleteContent('posts',post.id));
       for (const button of $('forum-content').querySelectorAll('[data-delete-reply]')) button.addEventListener('click', () => deleteContent('replies',Number(button.dataset.deleteReply),post.id));
       $('forum-reply').addEventListener('click', () => reply(post.id));
       $('forum-report').addEventListener('click', () => report(post.id));
+      const commentsById = new Map(replies.map(item => [String(item.id), item]));
+      for (const button of $('forum-content').querySelectorAll('[data-reply-to]')) {
+        button.addEventListener('click', () => reply(post.id, commentsById.get(button.dataset.replyTo)));
+      }
+      for (const button of $('forum-content').querySelectorAll('[data-jump-reply]')) {
+        button.addEventListener('click', () => void render(post.id, Number(button.dataset.jumpReply)));
+      }
       for (const button of $('forum-content').querySelectorAll('[data-report-reply]')) {
         button.addEventListener('click', () => report(post.id, Number(button.dataset.reportReply)));
       }
       controls(replyPage, result.hasMore, (next) => { replyPage = next; void render(postId); });
+      if (anchor != null && !$('forum').hidden) {
+        const target = $('forum-comment-' + anchor);
+        target?.scrollIntoView({ block: 'nearest' });
+        target?.focus({ preventScroll: true });
+      }
     } catch (error) {
       if (request !== loadId) return;
+      if (anchor != null && error.status === 404) {
+        toast('该评论已不可见');
+        await render(postId);
+        return;
+      }
       $('forum-content').innerHTML = '<p role="alert">' + escape(error.message) + '</p>' +
         '<button class="quiet" id="forum-retry" type="button">重试</button>';
-      $('forum-retry').addEventListener('click', () => void render(postId));
+      $('forum-retry').addEventListener('click', () => void render(postId, anchor));
     }
   }
 

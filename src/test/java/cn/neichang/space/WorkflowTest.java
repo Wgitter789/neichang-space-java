@@ -62,6 +62,81 @@ class WorkflowTest {
   }
 
   @Test
+  void forumRepliesKeepTheirContextAcrossPagesAndRespectDeletion() throws Exception {
+    String suffix = UUID.randomUUID().toString();
+    String authorAccount = "forum-author-" + suffix, readerAccount = "forum-reader-" + suffix;
+    String password = new BCryptPasswordEncoder().encode("Test2026!");
+    long authorId =
+        db.insert(
+            "INSERT INTO users(account,name,password,role) VALUES(?,?,?,'member')",
+            authorAccount,
+            "评论作者",
+            password);
+    db.insert(
+        "INSERT INTO users(account,name,password,role) VALUES(?,?,?,'member')",
+        readerAccount,
+        "回复作者",
+        password);
+    String author = token(authorAccount), reader = token(readerAccount);
+    var post =
+        call(
+            "/forum/posts",
+            Api.map("category", "study", "title", "评论串", "body", "正文"),
+            author,
+            201);
+    String path = "/forum/posts/" + post.get("id");
+    var parent = call(path + "/reply", Api.map("body", "这条评论稍后被删除"), author, 201);
+    var another =
+        call(
+            "/forum/posts",
+            Api.map("category", "study", "title", "另一个帖子", "body", "正文"),
+            reader,
+            201);
+    call(
+        "/forum/posts/" + another.get("id") + "/reply",
+        Api.map("body", "跨帖回复", "parentReplyId", parent.get("id")),
+        reader,
+        404);
+
+    for (int i = 1; i < 40; i++) {
+      db.exec(
+          "INSERT INTO forum_replies(post_id,author_id,body,created_at) VALUES(?,?,?,?)",
+          post.get("id"),
+          authorId,
+          "占用第一页 " + i,
+          1);
+    }
+    var child =
+        call(
+            path + "/reply",
+            Api.map("body", "第二页的回复", "parentReplyId", parent.get("id")),
+            reader,
+            201);
+    var anchored = call(path + "?replyId=" + child.get("id"), null, reader, 200);
+    assertEquals(2, anchored.get("page"));
+    var shown = (Map<?, ?>) ((List<?>) anchored.get("replies")).getFirst();
+    var quoted = (Map<?, ?>) shown.get("inReplyTo");
+    assertEquals(child.get("id"), shown.get("id"));
+    assertEquals(parent.get("id"), quoted.get("id"));
+    assertEquals("评论作者", quoted.get("author"));
+    assertEquals("这条评论稍后被删除", quoted.get("excerpt"));
+
+    var first = call(path + "?replyId=" + parent.get("id"), null, reader, 200);
+    assertEquals(1, first.get("page"));
+    assertTrue((Boolean) first.get("hasMore"));
+    assertFalse(((Map<?, ?>) ((List<?>) first.get("replies")).getFirst()).containsKey("inReplyTo"));
+
+    call("/forum/replies/" + parent.get("id") + "/delete", Api.map("reason", "作者删除"), author, 200);
+    call(
+        path + "/reply", Api.map("body", "原评论已删除", "parentReplyId", parent.get("id")), reader, 404);
+    call(path + "?replyId=" + parent.get("id"), null, reader, 404);
+    var remaining = call(path + "?replyId=" + child.get("id"), null, reader, 200);
+    var last = (Map<?, ?>) ((List<?>) remaining.get("replies")).getLast();
+    assertEquals(child.get("id"), last.get("id"));
+    assertEquals(Map.of("available", false), last.get("inReplyTo"));
+  }
+
+  @Test
   void completeWorkflowsRollback() throws Exception {
     String suffix = UUID.randomUUID().toString().substring(0, 8);
     String member = "test-member-" + suffix,

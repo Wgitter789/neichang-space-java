@@ -2,11 +2,13 @@ package cn.neichang.space;
 
 import java.time.Clock;
 import java.util.*;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.*;
 
 @org.springframework.stereotype.Service
 class CommunityService {
+  private static final int REPLIES_PER_PAGE = 40;
   final Store db;
   final Actors actors;
   final Clock clock;
@@ -131,41 +133,95 @@ class CommunityService {
     return Api.created(view(post(id), Api.num(user, "id"), actors.allowed(user, "forum.moderate")));
   }
 
-  Object detail(long id, int page) {
+  @Transactional(readOnly = true)
+  Object detail(long id, int page, Long replyId) {
     var user = actors.current();
     var post = post(id);
+    int currentPage = page(page);
+    if (replyId != null) {
+      db.required(
+          "SELECT id FROM forum_replies WHERE post_id=? AND id=? AND hidden=0 AND deleted_at IS"
+              + " NULL",
+          id,
+          replyId);
+      currentPage =
+          Math.toIntExact(
+              1
+                  + db.count(
+                          "SELECT COUNT(*) FROM forum_replies WHERE post_id=? AND id<? AND hidden=0"
+                              + " AND deleted_at IS NULL",
+                          id,
+                          replyId)
+                      / REPLIES_PER_PAGE);
+    }
     var rows =
         db.list(
-            "SELECT r.*,u.name author,u.avatar_version FROM forum_replies r JOIN users u ON"
-                + " u.id=r.author_id WHERE r.post_id=? AND r.hidden=0 AND r.deleted_at IS NULL"
-                + " ORDER BY r.id LIMIT 41 OFFSET ?",
+            "SELECT r.*,u.name author,u.avatar_version,parent.id visible_parent_id,"
+                + " parent_author.name parent_author,LEFT(parent.body,100) parent_excerpt"
+                + " FROM forum_replies r JOIN users u ON u.id=r.author_id"
+                + " LEFT JOIN forum_replies parent ON parent.id=r.parent_reply_id"
+                + " AND parent.post_id=r.post_id AND parent.hidden=0 AND parent.deleted_at IS NULL"
+                + " LEFT JOIN users parent_author ON parent_author.id=parent.author_id"
+                + " WHERE r.post_id=? AND r.hidden=0 AND r.deleted_at IS NULL"
+                + " ORDER BY r.id LIMIT ? OFFSET ?",
             id,
-            (page(page) - 1) * 40);
+            REPLIES_PER_PAGE + 1,
+            (currentPage - 1L) * REPLIES_PER_PAGE);
+    boolean staff = actors.allowed(user, "forum.moderate");
+    long actor = Api.num(user, "id");
     return Api.ok(
         Api.map(
             "post",
-            view(post, Api.num(user, "id"), actors.allowed(user, "forum.moderate")),
+            view(post, actor, staff),
             "replies",
-            rows.stream()
-                .limit(40)
-                .map(r -> view(r, Api.num(user, "id"), actors.allowed(user, "forum.moderate")))
-                .toList(),
+            rows.stream().limit(REPLIES_PER_PAGE).map(r -> replyView(r, actor, staff)).toList(),
+            "page",
+            currentPage,
             "hasMore",
-            rows.size() > 40));
+            rows.size() > REPLIES_PER_PAGE));
+  }
+
+  private Map<String, Object> replyView(Map<String, Object> row, long user, boolean staff) {
+    var reply = view(row, user, staff);
+    if (row.get("parent_reply_id") != null) {
+      var parent =
+          row.get("visible_parent_id") == null
+              ? Api.map("available", false)
+              : Api.map(
+                  "available", true,
+                  "id", row.get("visible_parent_id"),
+                  "author", row.get("parent_author"),
+                  "excerpt", row.get("parent_excerpt"));
+      reply.put("inReplyTo", parent);
+    }
+    return reply;
   }
 
   Object reply(long id, Map<String, Object> body) {
     long user = actors.id();
+    String text = Api.text(body, "body", 600);
+    Long parent = body.get("parentReplyId") == null ? null : Api.number(body.get("parentReplyId"));
     long reply =
         tx.execute(
             t -> {
-              post(id);
+              db.required(
+                  "SELECT id FROM forum_posts WHERE id=? AND hidden=0 AND deleted_at IS NULL FOR"
+                      + " SHARE",
+                  id);
+              if (parent != null)
+                db.required(
+                    "SELECT id FROM forum_replies WHERE id=? AND post_id=? AND hidden=0"
+                        + " AND deleted_at IS NULL FOR SHARE",
+                    parent,
+                    id);
               return db.insert(
-                  "INSERT INTO forum_replies(post_id,author_id,body,created_at) VALUES(?,?,?,?)",
+                  "INSERT INTO forum_replies(post_id,author_id,body,created_at,parent_reply_id)"
+                      + " VALUES(?,?,?,?,?)",
                   id,
                   user,
-                  Api.text(body, "body", 600),
-                  clock.millis());
+                  text,
+                  clock.millis(),
+                  parent);
             });
     return Api.created(Api.map("id", reply));
   }

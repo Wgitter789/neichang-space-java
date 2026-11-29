@@ -126,6 +126,10 @@
 
 ### 论坛反馈
 
+`POST /api/forum/posts/{id}/reply` 接收 `body` 和可选的 `parentReplyId`。省略 `parentReplyId` 时评论帖子，填写同一帖子中可见的评论 ID 时回复该评论，成功返回新评论的 `id`。
+
+`GET /api/forum/posts/{id}` 返回当前评论页 `page`。传入 `replyId` 时返回该评论所在的页。普通评论沿用原字段，针对某条评论的回复额外返回 `inReplyTo`。原评论可见时，`inReplyTo` 提供 ID、作者和正文摘录。原评论已删除或被隐藏时，只返回 `available=false`。
+
 `GET /space/forum-feedback` 返回本人最近100条 `reports` 和最近100条 `actions`。举报处理结果包含 `resolution,response,resolvedAt`；内容作者可见删除、恢复或审核原因。原 `/admin/forum-reports/{id}` 支持额外 `reason`（1–400字）；为兼容旧客户端，未传时使用明确的标准结果说明。处理向同一目标的全部待处理举报人及内容作者发送通知，重复处理409。
 
 ### 运营报告
