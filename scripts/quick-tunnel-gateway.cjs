@@ -16,6 +16,14 @@ function matches(value, expected) {
   return actual.length === correct.length && timingSafeEqual(actual, correct);
 }
 
+function apiError(response, status, code, message) {
+  response.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+  response.end(JSON.stringify({ code, message, data: null }));
+}
+
 function deny(response, status = 401, next = '') {
   const nextValue = next.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
   response.writeHead(status, {
@@ -82,8 +90,10 @@ const server = http.createServer((request, response) => {
   }
   const cookies = (request.headers.cookie ?? '').split(';').map((part) => part.trim());
   const gateCookie = cookies.find((part) => part.startsWith(`${cookieName}=`));
+  const isApi = request.url.startsWith('/api/');
   if (!matches(gateCookie?.slice(cookieName.length + 1), session)) {
-    deny(response);
+    if (isApi) apiError(response, 401, 'TUNNEL_ACCESS_REQUIRED', '请刷新页面并重新输入外网访问口令。');
+    else deny(response);
     return;
   }
   const headers = endToEndHeaders(request.headers);
@@ -100,6 +110,7 @@ const server = http.createServer((request, response) => {
   });
   upstream.on('error', () => {
     if (response.headersSent) response.destroy();
+    else if (isApi) apiError(response, 502, 'TUNNEL_UPSTREAM_UNAVAILABLE', '服务暂时无法连接，请稍后重试。');
     else response.writeHead(502, { 'Cache-Control': 'no-store' }).end('Java application is unavailable.');
   });
   response.on('close', () => upstream.destroy());

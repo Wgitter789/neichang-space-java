@@ -43,7 +43,12 @@ const shell = initializeShell();
 async function api(path, body, options = {}) {
  const user = state.user;
  try { const result = await request(path, body, options.signal, options.headers); if(user && user!==state.user)throw new DOMException('请求已取消','AbortError');return result; }
- catch(error){ if(error.status===401 && user)endSession('登录已过期，请重新登录。');throw error; }
+ catch(error){
+   if (error.status === 401 && user && !['TUNNEL_ACCESS_REQUIRED', 'INVALID_API_RESPONSE'].includes(error.code)) {
+     endSession('登录已过期，请重新登录。');
+   }
+   throw error;
+ }
 }
 
 function message(element, text) {

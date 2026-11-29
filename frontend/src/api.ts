@@ -1,3 +1,4 @@
+import { readApiEnvelope } from './api-response';
 import { useSessionStore } from './session';
 const images = new Map<string, string>();
 function clearSession() {
@@ -26,9 +27,12 @@ export async function request<T = unknown>(path: string, body?: unknown, signal?
     method: body === undefined ? 'GET' : 'POST', signal,
     headers: { ...headers, ...(session.token ? { Authorization: 'Bearer ' + session.token } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
     body: body === undefined ? undefined : JSON.stringify(body)
+  }).catch((error: unknown) => {
+    if (!(error instanceof TypeError)) throw error;
+    throw new Error('网络连接中断，请检查网络后重试。', { cause: error });
   });
-  const envelope = await response.json() as { code: string; message: string; data: unknown; traceId: string };
-  if (response.status === 401 && hadToken && session.token===sentToken) {
+  const envelope = await readApiEnvelope(response);
+  if (response.status === 401 && envelope.code !== 'TUNNEL_ACCESS_REQUIRED' && hadToken && session.token===sentToken) {
     clearSession();
     window.dispatchEvent(new CustomEvent('space:expired'));
     // The anonymous bootstrap must remain reachable after expiry or key rotation.
