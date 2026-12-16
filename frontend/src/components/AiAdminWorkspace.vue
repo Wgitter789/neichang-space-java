@@ -30,6 +30,25 @@ onMounted(()=>window.addEventListener('space:session',session));onUnmounted(()=>
     <p v-if="busy" role="status" class="ai-muted">请求正在处理，切换页面后可在任务小窗中查看状态。</p><p v-if="error" role="alert" class="status-message">{{error}}</p>
   </div>
   <template v-if="result"><div class="ai-panel"><div class="ai-result-heading"><h3>分析结果</h3><span class="ai-badge">{{result.status==='degraded'?'固定条件备用结果':result.status==='summary_unavailable'?'统计已完成，AI 建议不可用':'统计已完成'}}</span></div><p v-if="result.plan" class="ai-muted">{{at(result.plan.startTime)}} 至 {{at(result.plan.endTime)}}（结束时刻不含，上海时间）</p><p>{{result.summary}}</p><div class="ai-metrics"><article v-for="m in result.metrics" :key="m.id"><span>{{m.label}}</span><strong>{{value(m.value)}}<small>{{m.unit}}</small></strong><p v-if="m.previous!==null">上期 {{value(m.previous)}}<span v-if="m.changePercent!==null"> · {{m.changePercent>0?'+':''}}{{value(m.changePercent)}}%</span></p></article></div></div>
+    <section v-if="result.diagnostics?.length" class="ai-panel">
+      <h3>运营诊断与复核</h3>
+      <p class="ai-muted">阈值用于筛查，签到记录只能估算使用时长。</p>
+      <article v-for="finding in result.diagnostics" :key="finding.title" class="ai-insight">
+        <strong>{{ finding.title }}</strong>
+        <p>{{ finding.detail }}</p>
+        <p>{{ finding.action }}</p>
+        <p class="ai-muted">效果复核 · {{ finding.review }}</p>
+        <details>
+          <summary>查看判断依据</summary>
+          <p>{{ result.policies[finding.source][0] }} · {{ result.policies[finding.source][1] }}</p>
+          <small>{{ finding.evidenceRefs.join('、') }}</small>
+        </details>
+      </article>
+      <details v-if="result.guidance?.length">
+        <summary>相关管理指引与案例</summary>
+        <p v-for="entry in result.guidance" :key="entry.title">{{ entry.title }} · {{ entry.guidance }}</p>
+      </details>
+    </section>
     <OperationsCharts :charts="result.chartData || []" />
     <section class="ai-panel" v-if="result.insights?.length"><h3>分析发现与建议</h3><article v-for="(insight,i) in result.insights" :key="i" class="ai-insight"><span class="ai-badge" v-if="insight.kind==='suggestion'">待验证建议</span><p>{{insight.text}}</p><small>依据 {{insight.evidenceRefs?.join('、')}}</small></article></section>
     <details class="ai-panel"><summary>查看统计明细与依据</summary><section v-for="table in result.tableData" :key="table.id" class="report-section"><h3>{{table.title}}</h3><div class="table-scroll"><table class="operation-table"><thead><tr><th v-for="(label,key) in table.columns" :key="key">{{label}}</th></tr></thead><tbody><tr v-for="(row,i) in table.rows" :key="i"><td v-for="(_,key) in table.columns" :key="key">{{value(row[key])}}</td></tr></tbody></table></div><p v-if="!table.rows.length" class="ai-muted">没有符合条件的记录。</p></section></details>

@@ -55,7 +55,13 @@ if [[ ! -e /var/lib/libflow/database-imported ]]; then
 fi
 install -m 0600 "$bundle/ai.env" /etc/libflow/ai.env
 install -m 0644 "$bundle/app.jar" /opt/libflow/app.jar
-install -m 0644 "$bundle/ai-service/app.py" /opt/libflow/ai-service/app.py
+for module in app.py operations.py retrieval.py install_model.py; do
+  install -m 0644 "$bundle/ai-service/$module" "/opt/libflow/ai-service/$module"
+done
+install -d -o libflow -g libflow -m 0750 /var/lib/libflow/vectors
+LIBFLOW_BGE_DIR=/opt/libflow/bge python3 /opt/libflow/ai-service/install_model.py
+chmod 0755 /opt/libflow/bge
+chmod 0644 /opt/libflow/bge/model_quantized.onnx /opt/libflow/bge/tokenizer.json
 install -m 0644 "$bundle/ai-service/requirements-lock.txt" /opt/libflow/ai-service/requirements-lock.txt
 python3 -m venv /opt/libflow/ai-venv
 /opt/libflow/ai-venv/bin/python -m pip install --disable-pip-version-check -r /opt/libflow/ai-service/requirements-lock.txt
@@ -100,6 +106,9 @@ User=libflow
 Group=libflow
 WorkingDirectory=/opt/libflow/ai-service
 EnvironmentFile=/etc/libflow/ai.env
+Environment=LIBFLOW_BGE_DIR=/opt/libflow/bge
+Environment=LIBFLOW_VECTOR_DB=/var/lib/libflow/vectors/catalog.db
+ReadWritePaths=/var/lib/libflow/vectors
 ExecStart=/opt/libflow/ai-venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8091 --workers 1 --no-access-log
 Restart=on-failure
 RestartSec=10

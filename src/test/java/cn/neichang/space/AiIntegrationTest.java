@@ -27,7 +27,53 @@ class AiIntegrationTest {
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
   @Autowired AnalyticsService analytics;
+  @Autowired Catalog catalog;
   @Autowired RecommendationService recommendations;
+
+  @Test
+  void ragValidatesCatalogEvidenceAndPersistsOnlyCurrentBooks() {
+    long uid = db.insert("INSERT INTO users(account,name,password,role) VALUES(?,?,?,?)",
+        UUID.randomUUID().toString(),"QA","unused","member");
+    long now=System.currentTimeMillis();
+    long book = db.insert("INSERT INTO library_books(title,author,category,location,summary,total,created_at,updated_at)"
+        + " VALUES(?,?,?,?,?,?,?,?)","认知天性","测试作者","学习","测试书架","长期记忆和复习安排",0,now,now);
+    var request = recommendations.ragRequest(uid, Map.of(), "我看完书就忘");
+    var choice = Api.map("bookId",book,"quote","长期记忆","reason","介绍复习安排");
+    var response = Api.map("status","complete","intent",Map.of("positiveTags",List.of("学习")),
+        "items",List.of(Api.map("bookId",-1),choice,choice),"dense",true);
+    var result = recommendations.acceptRag(uid,request,response);
+    assertEquals(1,((List<?>)result.get("items")).size());
+    assertEquals(1,db.count("SELECT COUNT(*) FROM recommendation_items WHERE run_id=?",result.get("runId")));
+    choice.put("quote","没有这句话");
+    assertTrue(((List<?>)recommendations.acceptRag(uid,request,response).get("items")).isEmpty());
+    choice.put("quote","长期记忆");
+    request.put("availableOnly",true);
+    assertTrue(((List<?>)recommendations.acceptRag(uid,request,response).get("items")).isEmpty());
+    request.put("availableOnly",false);
+    db.exec("UPDATE library_books SET archived=1 WHERE id=?",book);
+    assertTrue(((List<?>)recommendations.acceptRag(uid,request,response).get("items")).isEmpty());
+  }
+
+  @Test
+  void attendanceUsesShanghaiHourAndExcludesCancelled() {
+    long uid=db.insert("INSERT INTO users(account,name,password,role) VALUES(?,?,?,?)",
+        UUID.randomUUID().toString(),"QA","unused","member");
+    String seat=Api.str(catalog.resources.stream()
+        .filter(r -> "seat".equals(r.get("kind"))).findFirst().orElseThrow(),"id");
+    long start=Catalog.at("2025-01-01","08:30");
+    for(String status:List.of("missed","cancelled"))
+      db.exec("INSERT INTO bookings(id,resource_id,user_id,start_at,end_at,people,status,created_at)"
+          + " VALUES(?,?,?,?,?,?,?,?)",UUID.randomUUID().toString(),seat,uid,start,start+3600000,1,status,start-3600000);
+    var plan=Api.map("domain","space","spaceType","seat","startTime","2025-01-01T00:00:00+08:00",
+        "endTime","2025-01-02T00:00:00+08:00");
+    var evidence=(Map<?,?>)analytics.attendance(plan).get("evidence");
+    var row=(Map<?,?>)evidence.get("space.hours:0");
+    assertTrue(row.get("label").toString().contains("08:00"));
+    assertEquals(1L,row.get("eligible"));
+    assertEquals(1L,row.get("missed"));
+    var summary=(Map<?,?>)analytics.query(plan).get("evidence");
+    assertEquals(1L,((Map<?,?>)summary.get("space.eligible")).get("value"));
+  }
 
   @Test
   void vocabularyIsAvailableThroughTheTransactionalServiceProxy() {

@@ -32,9 +32,9 @@ def check(degraded=False, report=None):
             def recommend(text, **extra):
                 result = call("/api/ai/user/recommendations", {"text": text, "limit": 12, **extra})
                 assert result["status"] == ("degraded" if degraded else "complete"), "Wrong execution status"
-                assert result["ruleVersion"] == "catalog-search-v3"
+                assert result["ruleVersion"] == ("catalog-search-v3" if degraded else "rag-v2")
                 if not degraded:
-                    assert result["executionSteps"] == ["preferences_parsed", "ranked", "complete"]
+                    assert "hybrid" in result["executionSteps"] and "validated" in result["executionSteps"]
                 assert all(item["matchEvidence"] and item["reasonCodes"] for item in result["items"])
                 cases.append({"question": text, "status": result["status"], "count": len(result["items"]),
                               "titles": [item["title"] for item in result["items"]], "requestId": result["requestId"]})

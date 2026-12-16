@@ -367,9 +367,14 @@ class AnalyticsService {
                 + " returned_at>due_at",
             p.start,
             p.end);
-    metric(m, e, "book.returnCount", "归还", returned, "次", null);
+    Long previousReturns = p.comparison ? db.count(
+        "SELECT COUNT(*) FROM library_loans WHERE returned_at>=? AND returned_at<?", prev, p.start) : null;
+    metric(m, e, "book.returnCount", "归还", returned, "次", previousReturns);
     metric(m, e, "book.lateReturnCount", "逾期归还", late, "次", null);
-    metric(m, e, "book.lateReturnRate", "逾期归还率", ratio(late, returned), "%", null);
+    metric(m, e, "book.lateReturnRate", "逾期归还率", ratio(late, returned), "%",
+        previousReturns == null ? null : ratio(db.count(
+            "SELECT COUNT(*) FROM library_loans WHERE returned_at>=? AND returned_at<? AND returned_at>due_at",
+            prev, p.start), previousReturns));
     metric(
         m,
         e,
@@ -800,6 +805,9 @@ class AnalyticsService {
         rows.stream().mapToLong(r -> Api.num(r, "checkins")).sum(),
         "次",
         p.comparison ? before.stream().mapToLong(r -> Api.num(r, "checkins")).sum() : null);
+    long previousEligible = before.stream().mapToLong(r -> Api.num(r,"eligible")).sum();
+    metric(m, e, "space.eligible", "已到签到判定时间的有效预约",
+        rows.stream().mapToLong(r -> Api.num(r,"eligible")).sum(), "次", p.comparison ? previousEligible : null);
     metric(
         m,
         e,
@@ -809,7 +817,7 @@ class AnalyticsService {
             rows.stream().mapToLong(r -> Api.num(r, "missed")).sum(),
             rows.stream().mapToLong(r -> Api.num(r, "eligible")).sum()),
         "%",
-        null);
+        p.comparison ? ratio(before.stream().mapToLong(r -> Api.num(r,"missed")).sum(), previousEligible) : null);
     for (var r : rows) {
       var old =
           before.stream()
@@ -998,5 +1006,54 @@ class AnalyticsService {
             cache ? 30 : p.limit);
     if (cache) redis.publish(key,rows);
     return rows.stream().limit(p.limit).toList();
+  }
+
+  /** 按上海时间的预约开始小时追查未签到，候补按相同资源和预约时段统计。 */
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+  public Map<String,Object> attendance(Map<String,Object> input) {
+    Plan p = plan(input);
+    var labels = new HashMap<String,String>();
+    var kinds = new HashMap<String,String>();
+    for (var resource : catalog.resources) {
+      String kind = Api.str(resource,"kind");
+      if (!p.spaceType.equals("all") && !p.spaceType.equals(kind)) continue;
+      String id = Api.str(resource,"id");
+      labels.put(id, kind.equals("seat")
+          ? catalog.byFloor.get(Api.str(resource,"floorId")).get("floor")+"自习区"
+          : "研讨间 "+resource.get("code"));
+      kinds.put(id,kind);
+    }
+    var groups = new TreeMap<String,Map<String,Object>>();
+    long now = clock.millis();
+    for (var booking : db.list(
+        "SELECT b.resource_id,b.start_at,c.checked_at FROM bookings b LEFT JOIN booking_checkins c"
+        + " ON c.booking_id=b.id WHERE b.start_at>=? AND b.start_at<? AND b.status<>'cancelled'",
+        p.start,p.end)) {
+      String id = Api.str(booking,"resource_id");
+      long start = Api.num(booking,"start_at");
+      if (!labels.containsKey(id) || start + 1200000 > now) continue;
+      int hour = Instant.ofEpochMilli(start).atZone(Catalog.ZONE).getHour();
+      String label = labels.get(id)+String.format(Locale.ROOT," %02d:00–%02d:00",hour,hour+1);
+      var row = groups.computeIfAbsent(label, k -> Api.map("label",k,"kind",kinds.get(id),
+          "eligible",0L,"missed",0L));
+      row.put("eligible",Api.num(row,"eligible")+1);
+      if (booking.get("checked_at")==null) row.put("missed",Api.num(row,"missed")+1);
+    }
+    var rows = new ArrayList<>(groups.values());
+    for (var row : rows) row.put("noShowRate",ratio(Api.num(row,"missed"),Api.num(row,"eligible")));
+    long total=0, success=0;
+    for (var wait : db.list("SELECT resource_id,status FROM space_waitlist WHERE start_at>=? AND start_at<?",
+        p.start,p.end)) {
+      if (!labels.containsKey(Api.str(wait,"resource_id"))) continue;
+      total++;
+      if ("FULFILLED".equals(wait.get("status"))) success++;
+    }
+    var evidence = new LinkedHashMap<String,Object>();
+    evidence.put("space.waitTotal",Api.map("value",total));
+    evidence.put("space.waitSuccess",Api.map("value",success));
+    var tables = new ArrayList<Map<String,Object>>();
+    table(tables,evidence,"space.hours","按区域和预约开始小时统计",
+        columns("label","区域与时段","eligible","有效预约","missed","未签到","noShowRate","未签到率 %"),rows);
+    return Api.map("evidence",evidence,"tableData",tables);
   }
 }

@@ -33,7 +33,7 @@ try {
     }
     Copy-Item -LiteralPath (Join-Path $project 'target/space-1.0.0.jar') -Destination (Join-Path $stage 'app.jar')
     New-Item -ItemType Directory -Path (Join-Path $stage 'ai-service') -Force | Out-Null
-    foreach ($file in @('app.py','requirements-lock.txt')) {
+    foreach ($file in @('app.py','operations.py','retrieval.py','install_model.py','requirements-lock.txt')) {
         Copy-Item -LiteralPath (Join-Path $project "ai-service/$file") -Destination (Join-Path $stage "ai-service/$file")
     }
     Write-LinuxFile (Join-Path $stage 'ubuntu-install.sh') (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ubuntu-install.sh') -Raw)

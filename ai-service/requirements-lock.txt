@@ -5,3 +5,6 @@ langchain-openai==1.4.0
 langgraph==1.2.9
 httpx==0.28.1
 pydantic==2.12.4
+numpy==2.3.3
+onnxruntime==1.23.0
+tokenizers==0.22.2

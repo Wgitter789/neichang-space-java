@@ -21,7 +21,7 @@ try{
    # In Windows PowerShell, stderr from an incomplete venv can be a terminating
    # NativeCommandError under Stop, before the fallback Python is considered.
    $ErrorActionPreference='Continue'
-   & $localPython -c 'import uvicorn,langchain_openai,langgraph' 2>$null
+   & $localPython -c 'import uvicorn,langchain_openai,langgraph,numpy,onnxruntime,tokenizers' 2>$null
    $runtimeAvailable=$LASTEXITCODE -eq 0
   }finally{$ErrorActionPreference=$probePreference}
   if($runtimeAvailable){$python=$localPython}

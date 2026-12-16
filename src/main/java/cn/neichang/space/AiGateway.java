@@ -12,7 +12,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Java 调用 Python AI 服务的网关。
- * 负责签发临时任务、HTTP 调用、调用记录及可用的规则降级；统计数值与候选书目的最终计算仍由 Java 完成。
+ * 负责签发临时任务、HTTP 调用、调用记录及可用的规则降级；Java 负责统计与推荐入库校验。
  */
 @Service
 class AiGateway {
@@ -79,9 +79,10 @@ class AiGateway {
               .build();
       phase = "http";
       var response = http.send(req, HttpResponse.BodyHandlers.ofString());
+      access.require(task,agent);
       phase = "response_" + response.statusCode();
       if (response.statusCode() == 422)
-        throw new Api.Failure(422, "AI_UNSUPPORTED", "问题超出分析范围或条件不明确，请使用图书、空间或用户运营问题。");
+        throw new Api.Failure(422, "AI_UNSUPPORTED", agent.equals("user") ? "请描述阅读目标、主题、书名或作者。" : "请明确图书、空间或读者运营问题与统计区间。");
       if (response.statusCode() != 200) throw new IllegalStateException("AI service unavailable");
       return json.readValue(response.body(), Map.class);
     } catch (InterruptedException ex) {
@@ -130,6 +131,7 @@ class AiGateway {
    * 无自然语言时直接计算推荐；有文本时调用工作流，远程故障则按原文规则检索。
    * 不支持的业务条件仍作为异常返回；每次成功取得结果后附加请求编号并记录耗时。
    */
+  @SuppressWarnings("unchecked")
   Map<String, Object> recommend(Map<String, Object> body) {
     long user = actors.id(), began = clock.millis();
     String id = UUID.randomUUID().toString();
@@ -138,32 +140,13 @@ class AiGateway {
     if (text.isEmpty()) result = recommendations.compute(user, body);
     else
       try {
-        var request = Api.map(
-                    "text",
-                    text,
-                    "searchHints",
-                    recommendations.searchHints(),
-                    "limit",
-                    body.getOrDefault("limit", 6),
-                    "availableOnly",
-                    Boolean.TRUE.equals(body.get("availableOnly")),
-                    "excludeBorrowed",
-                    Boolean.TRUE.equals(body.get("excludeBorrowed")));
-        // 只复用模型提取的查询，不复用旧任务凭证和 runId。
-        String cacheKey = "intent:"+AuthService.hash(user+"|"+json.writeValueAsString(request));
+        var request = recommendations.ragRequest(user, body, text);
+        String cacheKey = "rag:v2:" + AuthService.hash(user+"|"+json.writeValueAsString(request));
         String cached = redis.read(cacheKey);
-        if (cached != null) {
-          var query = json.readValue(cached, Map.class);
-          result = recommendations.compute(user,query);
-          result.putIfAbsent("extractedPreferences",query);
-          result.put("status","complete");
-          result.put("executionSteps",List.of("preferences_cached","ranked","complete"));
-        } else {
-          result = remote("user",request);
-          Object query = result.remove("_parsedQuery");
-          if (query instanceof Map && "complete".equals(result.get("status")))
-            redis.cache(cacheKey,json.writeValueAsString(query),600);
-        }
+        Map<String,Object> ranking = cached == null ? remote("user",request) : json.readValue(cached,Map.class);
+        result = recommendations.acceptRag(user,request,ranking);
+        if (cached == null && Boolean.TRUE.equals(ranking.get("dense")))
+          redis.cache(cacheKey,json.writeValueAsString(ranking),120);
       } catch (Api.Failure ex) {
         throw ex;
       } catch (Exception ex) {

@@ -89,11 +89,10 @@ class RedisFlowTest {
     var gateway = new AiGateway(null,null,service,actors,db,fixture.clock,fixture.json,"","") {
       @Override Map<String,Object> remote(String agent,Map<String,Object> request) {
         calls[0]++;
-        var query = Api.map("text",request.get("text"),"positiveTags",List.of("计算机"),"limit",6);
-        var result = service.compute(uid[0],query);
-        result.put("_parsedQuery",query);
-        result.put("status","complete");
-        return result;
+        var book = (Map<?,?>)((List<?>)request.get("catalog")).get(0);
+        var item = Api.map("bookId",book.get("bookId"),"reason","匹配本次需求","quote",book.get("title"));
+        return Api.map("intent",Api.map("positiveTags",List.of("计算机")), "items",List.of(item),
+            "dense",true,"status","complete");
       }
     };
     gateway.redis = r;

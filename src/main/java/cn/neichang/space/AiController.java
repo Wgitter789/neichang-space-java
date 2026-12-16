@@ -138,6 +138,13 @@ class AiInternalController {
   /**
    * 核验管理员任务令牌后执行确定性统计。
    */
+  @PostMapping("/analytics/attendance")
+  Object attendance(@RequestHeader(value = "X-AI-Task", required = false) String task,
+                    @RequestBody Map<String,Object> body) {
+    access.require(task, "admin");
+    return Api.ok(analytics.attendance(body));
+  }
+
   @PostMapping("/analytics/query")
   Object statistics(
       @RequestHeader(value = "X-AI-Task", required = false) String task,

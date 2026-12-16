@@ -64,7 +64,7 @@ Libflow 是面向读者、馆员和运营人员的图书馆与学习空间管理
 | [frontend/src/](frontend/src/) | Vue 页面、组件、接口客户端、兼容页面逻辑和庄园场景。修改界面从这里开始 |
 | [src/main/java/cn/neichang/space/](src/main/java/cn/neichang/space/) | Controller 接收请求，业务服务组织事务，Actors 核验身份与权限，Store 封装 MyBatis 访问，LibRedis 集中处理 Redis 操作 |
 | [src/main/resources/](src/main/resources/) | 应用配置、楼层和座位目录、图书推荐规则，以及 Vite 生成的 static 目录 |
-| [db/migration/](src/main/resources/db/migration/) | Flyway 迁移脚本，当前从 V1 基础表到 V11 庄园模块 |
+| [db/migration/](src/main/resources/db/migration/) | Flyway 迁移脚本，当前从 V1 基础表到 V12 馆藏标题整理 |
 | [ai-service/](ai-service/) | Python 工作流、模型调用、Java 内部工具回调与模拟测试 |
 | [examples/](examples/) | 标记为演示用途的样例内容。解读运营报表时需区分演示数据 |
 | [scripts/](scripts/) · [src/test/](src/test/) | Windows 本地开发、构建、隔离测试脚本与 Java 测试 |
@@ -130,7 +130,7 @@ docker compose logs --tail=100 java ai
 | --- | --- |
 | 验证码 | Hash 保留 10 分钟，错误 5 次或验证成功即失效。Lua 原子执行限流及验证，邮箱重发间隔 60 秒，滚动一小时每邮箱 5 次、每来源地址 25 次 |
 | 登录 | 同一账号与来源组合 5 分钟内允许尝试 8 次，通过后清零。ZSet 保存各次登录的独立到期时间 |
-| 推荐 | 读者的模型解析结果保留 10 分钟，排序候选保留 2 分钟。库存、偏好、反馈或借阅等输入变化会改变候选缓存键 |
+| 推荐 | 语义工作流的排序结果保留 2 分钟。缓存键包含读者、问题、偏好和馆藏快照，返回前重新校验库存和馆藏条件 |
 | 热门图书 | 按统计时段缓存实际借出次数前 30 名，保留 60 秒。命中后重新查书名与库存。首页“借阅活跃”使用当前借出与预留量 |
 
 未配置 Redis 时，验证码和会话由 MySQL 管理。启用 Redis 后，原 MySQL 会话仍可用至到期或注销，切换前申请的验证码需要重新获取。恢复 MySQL 模式后，通过 Redis 登录的用户需要重新登录。再次启用 Redis 时使用新的前缀，避免旧验证码或旧会话重新生效。
@@ -149,7 +149,7 @@ Redis 连接异常时，依赖它的认证操作会返回服务不可用，推�
 
 ### 独立启动 Python Agent
 
-Java 接收浏览器请求并核验权限，Python 用 LangGraph 编排读者推荐和管理员分析。Python 通过短期任务凭证调用 Java 的受控工具，Java 负责查询真实馆藏、计算推荐及统计指标。管理端回调还会复核原登录会话和报表权限。
+Java 验证用户身份并组织馆藏快照。读者 Agent 用本地 BGE 向量检索和 BM25 召回相关书目，再由 DeepSeek 排序并生成推荐理由。Java 复核书目、可借量和引用后保存推荐记录。管理员 Agent 通过短期凭证查询 Java 的运营指标，比较样本量和历史周期，按需调查区域、时段和候补情况，并检索管理指引。回调会复核原登录会话和报表权限。
 
 | 变量 | 配置位置 | 说明 |
 | --- | --- | --- |
@@ -165,6 +165,7 @@ Java 接收浏览器请求并核验权限，Python 用 LangGraph 编排读者推
 Set-Location ai-service
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+.\.venv\Scripts\python.exe install_model.py
 .\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8091 --no-access-log
 ```
 

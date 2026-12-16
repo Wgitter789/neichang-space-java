@@ -216,76 +216,20 @@ class RecommendationService {
     for (String flag : List.of("availableOnly", "excludeBorrowed"))
       if (input.get(flag) != null && !(input.get(flag) instanceof Boolean))
         throw Api.fail(400, flag + " 必须为布尔值");
-    var prefs = preferences(user);
-    long reset = Api.num(prefs, "resetAt");
-    var likes = new LinkedHashSet<>(tags(prefs.get("positiveTags")));
-    likes.addAll(positive);
-    var excludes = new LinkedHashSet<>(tags(prefs.get("negativeTags")));
-    excludes.addAll(negative);
-    var tagsByBook = new HashMap<Long, Set<String>>();
-    for (var r : db.list("SELECT book_id,tag FROM book_tags"))
-      tagsByBook
-          .computeIfAbsent(Api.num(r, "book_id"), k -> new LinkedHashSet<>())
-          .add(Api.str(r, "tag"));
-    var books =
-        db.list(
-            "SELECT b.id,b.title,b.author,b.category,b.summary,b.created_at,(SELECT COUNT(*) FROM"
-                + " library_copies c WHERE c.book_id=b.id AND c.status='AVAILABLE') AS"
-                + " available,(SELECT COUNT(*) FROM library_loans l WHERE l.book_id=b.id AND"
-                + " l.borrowed_at>=?) AS popularity,(SELECT COUNT(*) FROM demo_content d WHERE"
-                + " d.kind='book' AND d.entity_id=b.id) AS is_demo FROM library_books b WHERE"
-                + " b.archived=0",
-            clock.millis() - 90L * 86400000);
-    for (var b : books) {
-      tagsByBook
-          .computeIfAbsent(Api.num(b, "id"), k -> new LinkedHashSet<>())
-          .add(Api.str(b, "category"));
-    }
-    var weights = new HashMap<String, Double>();
-    var sources = new HashMap<String, String>();
-    for (String tag : likes) {
-      weights.merge(tag, explicitWeight, Double::sum);
-      sources.put(tag, "主动兴趣");
-    }
-    var oldBooks = new HashSet<Long>();
-    var historyBooks = new HashSet<Long>();
-    var blocked = new HashSet<Long>();
-    var loans = db.list("SELECT book_id,status,borrowed_at FROM library_loans WHERE user_id=?", user);
-    for (var loan : loans) {
-      long id = Api.num(loan, "book_id");
-      if (Set.of("requested", "borrowed", "returning").contains(Api.str(loan, "status")))
-        blocked.add(id);
-      if (loan.get("borrowed_at") != null) {
-        historyBooks.add(id);
-        if (Api.num(loan, "borrowed_at") >= reset) {
-          oldBooks.add(id);
-          for (String tag : tagsByBook.getOrDefault(id, Set.of())) {
-            weights.merge(tag, borrowWeight * decay(Api.num(loan, "borrowed_at")), Double::sum);
-            sources.putIfAbsent(tag, "实际借阅记录");
-          }
-        }
-      }
-    }
-    var favorites = db.list(
-            "SELECT book_id,created_at FROM user_book_favorites WHERE user_id=? AND created_at>=?",
-            user,
-            reset);
-    for (var f : favorites)
-      for (String tag : tagsByBook.getOrDefault(Api.num(f, "book_id"), Set.of())) {
-        weights.merge(tag, favoriteWeight * decay(Api.num(f, "created_at")), Double::sum);
-        sources.putIfAbsent(tag, "收藏记录");
-      }
-    var feedback = db.list(
-            "SELECT book_id,action FROM recommendation_feedback WHERE user_id=? AND created_at>=?",
-            user,
-            reset);
-    for (var f : feedback) {
-      long id = Api.num(f, "book_id");
-      if ("not_interested".equals(f.get("action"))) blocked.add(id);
-      if ("less_like_this".equals(f.get("action")))
-        for (String tag : tagsByBook.getOrDefault(id, Set.of()))
-          weights.merge(tag, -favoriteWeight, Double::sum);
-    }
+    var snapshot = snapshot(user, positive, negative);
+    var prefs = snapshot.prefs();
+    var likes = snapshot.likes();
+    var excludes = snapshot.excludes();
+    var tagsByBook = snapshot.tagsByBook();
+    var books = snapshot.books();
+    var weights = snapshot.weights();
+    var sources = snapshot.sources();
+    var blocked = snapshot.blocked();
+    var historyBooks = snapshot.historyBooks();
+    var oldBooks = snapshot.oldBooks();
+    var loans = snapshot.loans();
+    var favorites = snapshot.favorites();
+    var feedback = snapshot.feedback();
     boolean personalized = weights.values().stream().anyMatch(weight -> weight > 0);
     var scored = new ArrayList<Map<String, Object>>();
     var filtered = new LinkedHashMap<String,Integer>();
@@ -407,22 +351,7 @@ class RecommendationService {
       }
       if (key!=null) redis.cache(key,json.writeValueAsString(selected),120);
     }
-    String run = UUID.randomUUID().toString();
-    db.exec(
-        "INSERT INTO recommendation_runs(id,user_id,created_at,rule_version)"
-              + " VALUES(?,?,?,?)",
-        run,
-        user,
-        clock.millis(),
-        search.version);
-    int position = 0;
-    for (var b : selected)
-      db.exec(
-          "INSERT INTO recommendation_items(run_id,book_id,position,evidence_json) VALUES(?,?,?,?)",
-          run,
-          b.get("bookId"),
-          ++position,
-          json.writeValueAsString(b));
+    String run = persist(user, search.version, selected);
     var limits = new ArrayList<String>();
     limits.add("匹配使用书名、作者、分类、维护标签和简介。可借状态为生成时快照。");
     if (selected.size() < limit) limits.add("符合主题与筛选条件的书目不足，按实际匹配数量返回。");
@@ -456,5 +385,179 @@ class RecommendationService {
         search.version);
     if(plan.active()||!Api.optional(input,"text",500).isEmpty()) result.put("extractedPreferences",plan.view());
     return result;
+  }
+
+  private String persist(long user, String version, List<Map<String,Object>> selected) {
+    String run = UUID.randomUUID().toString();
+    db.exec(
+        "INSERT INTO recommendation_runs(id,user_id,created_at,rule_version)"
+              + " VALUES(?,?,?,?)",
+        run,
+        user,
+        clock.millis(),
+        version);
+    int position = 0;
+    for (var b : selected)
+      db.exec(
+          "INSERT INTO recommendation_items(run_id,book_id,position,evidence_json) VALUES(?,?,?,?)",
+          run,
+          b.get("bookId"),
+          ++position,
+          json.writeValueAsString(b));
+    return run;
+  }
+
+  private record Snapshot(Map<String,Object> prefs, Set<String> likes, Set<String> excludes,
+      Map<Long,Set<String>> tagsByBook, List<Map<String,Object>> books,
+      Map<String,Double> weights, Map<String,String> sources,
+      Set<Long> blocked, Set<Long> historyBooks, Set<Long> oldBooks,
+      List<Map<String,Object>> loans, List<Map<String,Object>> favorites,
+      List<Map<String,Object>> feedback) {}
+
+  private Snapshot snapshot(long user, List<String> positive, List<String> negative) {
+    var prefs = preferences(user);
+    long reset = Api.num(prefs, "resetAt");
+    var likes = new LinkedHashSet<>(tags(prefs.get("positiveTags")));
+    likes.addAll(positive);
+    var excludes = new LinkedHashSet<>(tags(prefs.get("negativeTags")));
+    excludes.addAll(negative);
+    var tagsByBook = new HashMap<Long, Set<String>>();
+    for (var r : db.list("SELECT book_id,tag FROM book_tags"))
+      tagsByBook
+          .computeIfAbsent(Api.num(r, "book_id"), k -> new LinkedHashSet<>())
+          .add(Api.str(r, "tag"));
+    var books =
+        db.list(
+            "SELECT b.id,b.title,b.author,b.category,b.summary,b.created_at,(SELECT COUNT(*) FROM"
+                + " library_copies c WHERE c.book_id=b.id AND c.status='AVAILABLE') AS"
+                + " available,(SELECT COUNT(*) FROM library_loans l WHERE l.book_id=b.id AND"
+                + " l.borrowed_at>=?) AS popularity,(SELECT COUNT(*) FROM demo_content d WHERE"
+                + " d.kind='book' AND d.entity_id=b.id) AS is_demo FROM library_books b WHERE"
+                + " b.archived=0",
+            clock.millis() - 90L * 86400000);
+    for (var b : books) {
+      tagsByBook
+          .computeIfAbsent(Api.num(b, "id"), k -> new LinkedHashSet<>())
+          .add(Api.str(b, "category"));
+    }
+    var weights = new HashMap<String, Double>();
+    var sources = new HashMap<String, String>();
+    for (String tag : likes) {
+      weights.merge(tag, explicitWeight, Double::sum);
+      sources.put(tag, "主动兴趣");
+    }
+    var oldBooks = new HashSet<Long>();
+    var historyBooks = new HashSet<Long>();
+    var blocked = new HashSet<Long>();
+    var loans = db.list("SELECT book_id,status,borrowed_at FROM library_loans WHERE user_id=?", user);
+    for (var loan : loans) {
+      long id = Api.num(loan, "book_id");
+      if (Set.of("requested", "borrowed", "returning").contains(Api.str(loan, "status")))
+        blocked.add(id);
+      if (loan.get("borrowed_at") != null) {
+        historyBooks.add(id);
+        if (Api.num(loan, "borrowed_at") >= reset) {
+          oldBooks.add(id);
+          for (String tag : tagsByBook.getOrDefault(id, Set.of())) {
+            weights.merge(tag, borrowWeight * decay(Api.num(loan, "borrowed_at")), Double::sum);
+            sources.putIfAbsent(tag, "实际借阅记录");
+          }
+        }
+      }
+    }
+    var favorites = db.list(
+            "SELECT book_id,created_at FROM user_book_favorites WHERE user_id=? AND created_at>=?",
+            user,
+            reset);
+    for (var f : favorites)
+      for (String tag : tagsByBook.getOrDefault(Api.num(f, "book_id"), Set.of())) {
+        weights.merge(tag, favoriteWeight * decay(Api.num(f, "created_at")), Double::sum);
+        sources.putIfAbsent(tag, "收藏记录");
+      }
+    var feedback = db.list(
+            "SELECT book_id,action FROM recommendation_feedback WHERE user_id=? AND created_at>=?",
+            user,
+            reset);
+    for (var f : feedback) {
+      long id = Api.num(f, "book_id");
+      if ("not_interested".equals(f.get("action"))) blocked.add(id);
+      if ("less_like_this".equals(f.get("action")))
+        for (String tag : tagsByBook.getOrDefault(id, Set.of()))
+          weights.merge(tag, -favoriteWeight, Double::sum);
+    }
+    return new Snapshot(prefs, likes, excludes, tagsByBook, books, weights, sources,
+        blocked, historyBooks, oldBooks, loans, favorites, feedback);
+  }
+
+  // 只传递必要的书目字段和兴趣权重，用户身份与原始行为记录留在 Java。
+  @Transactional(readOnly = true)
+  public Map<String,Object> ragRequest(long user, Map<String,Object> body, String text) {
+    long limit = Api.number(body.getOrDefault("limit", 6));
+    if (limit < 1 || limit > 12) throw Api.fail(400, "推荐数量需为1–12");
+    var snapshot = snapshot(user, List.of(), List.of());
+    var catalog = new ArrayList<Map<String,Object>>();
+    for (var book : snapshot.books()) {
+      long id = Api.num(book,"id");
+      var labels = snapshot.tagsByBook().get(id);
+      if (snapshot.blocked().contains(id) ||
+          snapshot.excludes().stream().anyMatch(tag -> search.excludes(tag, book, labels))) continue;
+      catalog.add(Api.map("bookId", id, "title", book.get("title"), "author", book.get("author"),
+          "category", book.get("category"), "summary", book.get("summary"), "tags", labels,
+          "borrowed", snapshot.historyBooks().contains(id), "available", Api.num(book,"available")));
+    }
+    catalog.sort(Comparator.comparingLong(b -> Api.num(b,"bookId")));
+    var profile = new TreeMap<String,Double>();
+    snapshot.weights().forEach((tag, weight) -> profile.put(tag, Math.round(weight*100)/100.0));
+    return Api.map("text", text, "catalog", catalog, "limit", limit, "profile", profile,
+        "instruction", "优先满足本次需求。画像权重越高越偏好，负权重表示减少推荐。",
+        "availableOnly", Boolean.TRUE.equals(body.get("availableOnly")),
+        "excludeBorrowed", Boolean.TRUE.equals(body.get("excludeBorrowed")));
+  }
+
+  @Transactional
+  @SuppressWarnings("unchecked")
+  public Map<String,Object> acceptRag(long user, Map<String,Object> request, Map<String,Object> response) {
+    var intent = (Map<String,Object>)response.get("intent");
+    var items = (List<Map<String,Object>>)response.get("items");
+    if (intent == null || items == null || !"complete".equals(response.get("status")))
+      throw new IllegalArgumentException("Invalid ranking");
+    var positive = tags(intent.get("positiveTags"));
+    var negative = tags(intent.get("negativeTags"));
+    var required = tags(intent.get("requiredTags"));
+    var current = snapshot(user, List.of(), negative);
+    var allowed = new HashSet<Long>();
+    for (var b : (List<Map<String,Object>>)request.get("catalog")) allowed.add(Api.num(b,"bookId"));
+    var selected = new ArrayList<Map<String,Object>>();
+    boolean available = Boolean.TRUE.equals(request.get("availableOnly")) || Boolean.TRUE.equals(intent.get("availableOnly"));
+    boolean excludeHistory = Boolean.TRUE.equals(request.get("excludeBorrowed")) || Boolean.TRUE.equals(intent.get("excludeBorrowed"));
+    for (var item : items) {
+      if (selected.size() >= Api.num(request,"limit")) break;
+      long id = Api.num(item,"bookId");
+      if (!allowed.remove(id) || current.blocked().contains(id) ||
+          (excludeHistory && current.historyBooks().contains(id))) continue;
+      var b = current.books().stream().filter(row -> Api.num(row,"id")==id).findFirst().orElse(null);
+      if (b == null || (available && Api.num(b,"available") < 1)) continue;
+      var labels = current.tagsByBook().get(id);
+      if (current.excludes().stream().anyMatch(tag -> search.excludes(tag,b,labels))) continue;
+      if (required.stream().anyMatch(tag -> !search.matchTerm(tag,b,labels,false).matched())) continue;
+      String quote = Api.str(item,"quote"), reason = Api.str(item,"reason");
+      if (quote.isBlank() || reason.isBlank() || !(Api.str(b,"summary").contains(quote)
+          || Api.str(b,"title").contains(quote))) continue;
+      selected.add(Api.map("bookId",id, "title",b.get("title"), "author",b.get("author"),
+          "category",b.get("category"), "summary",b.get("summary"), "available",b.get("available"),
+          "isDemo",Api.num(b,"is_demo")>0, "reason",reason, "evidence",List.of("馆藏原文 · "+quote),
+          "lane","馆藏匹配", "matchRank",2, "matchedTags",labels,
+          "matchEvidence",List.of(Api.map("quote",quote)), "reasonCodes",List.of("RAG_EVIDENCE")));
+    }
+    String question = Api.str(intent,"clarification");
+    var limits = new ArrayList<String>();
+    if (!Boolean.TRUE.equals(response.get("dense"))) limits.add("本次未使用向量检索。");
+    if (selected.size()<Api.num(request,"limit") && question.isBlank()) limits.add("按符合条件的实际书目数量返回。");
+    return Api.map("items",selected,"runId",persist(user,"rag-v2",selected),"ruleVersion","rag-v2",
+        "profile",Api.map("positiveTags",current.likes(),"negativeTags",current.excludes(),
+          "inferredTags",current.weights().keySet()), "status","complete","notice",question,
+        "clarification",question,"limitations",limits,"executionSteps",response.get("executionSteps"),
+        "extractedPreferences",Api.map("positiveTags",positive,"negativeTags",negative,
+            "requiredTags",required,"availableOnly",available,"excludeBorrowed",excludeHistory));
   }
 }
