@@ -5,6 +5,10 @@ import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
+/**
+ * 运营总览报表。
+ * 汇总借还趋势、预约需求和库存待办，并复用 AnalyticsService 的统一统计口径。
+ */
 @Service
 class ReportService {
   final Store db;
@@ -19,6 +23,10 @@ class ReportService {
     this.analytics = analytics;
   }
 
+  /**
+   * 在只读快照中汇总指定时间范围的运营数据与待办。
+   * 校验查看报表权限，统一展示借还、预约、库存及相关统计限制。
+   */
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public Object report(long a, long b) {
     actors.staff("reports.view");

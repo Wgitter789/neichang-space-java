@@ -62,7 +62,7 @@ class SmtpRegistrationTest {
     var emailMessage = sent.getValue();
     assertEquals("sender@example.test", emailMessage.getFrom());
     assertArrayEquals(new String[] {email}, emailMessage.getTo());
-    assertEquals("内厂学习空间注册验证码", emailMessage.getSubject());
+    assertEquals("Libflow注册验证码", emailMessage.getSubject());
     var code = Pattern.compile("(?<![0-9])[0-9]{6}(?![0-9])").matcher(emailMessage.getText());
     assertTrue(code.find());
     mvc.perform(

@@ -9,7 +9,8 @@
     "skipLibCheck": true,
     "allowJs": true,
     "checkJs": false,
-    "types": ["vite/client", "node"]
+    "types": ["vite/client", "node"],
+    "allowImportingTsExtensions": true
   },
-  "include": ["src/**/*.ts", "src/**/*.vue", "src/**/*.js", "vite.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.vue", "src/**/*.js", "vite*.config.ts"]
 }

@@ -121,9 +121,39 @@ input[aria-invalid=true] {
   background:none;
   box-shadow:none;
   border-radius:0;
-  width:28px;
-  height:28px;
+  width:36px;
+  height:36px;
   flex-shrink:0
+}
+.libflow-logo {
+  display:block;
+  object-fit:contain;
+  flex-shrink:0;
+  mix-blend-mode:multiply
+}
+.libflow-logo--mark {
+  width:36px;
+  height:36px
+}
+.libflow-logo--full {
+  width:240px;
+  height:192px;
+  max-width:100%
+}
+.auth-brand-logo {
+  margin:0 auto 24px
+}
+.topbar-brand,.footer-brand {
+  display:inline-flex;
+  align-items:center;
+  gap:8px
+}
+.topbar-brand .libflow-logo,.footer-brand .libflow-logo {
+  width:25px;
+  height:25px
+}
+.brand small {
+  letter-spacing:.04em
 }
 .brand-mark i {
   background:#315348

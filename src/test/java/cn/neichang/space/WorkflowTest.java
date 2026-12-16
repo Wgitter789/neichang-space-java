@@ -23,6 +23,8 @@ import tools.jackson.databind.ObjectMapper;
 @Transactional
 class WorkflowTest {
   @Autowired Store db;
+  @Autowired AuthService authService;
+  @Autowired LibRedis redis;
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
 
@@ -287,6 +289,8 @@ class WorkflowTest {
             issued.get("demoCode"));
     var registered = call("/register", body, null, 200);
     String bearer = (String) registered.get("accessToken");
+    if (System.getenv("APP_REDIS_URL") != null && !System.getenv("APP_REDIS_URL").isBlank())
+      assertTrue(redis.enabled());
     call("/register", body, null, 400);
     var image = new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_RGB);
     var out = new java.io.ByteArrayOutputStream();
@@ -308,7 +312,13 @@ class WorkflowTest {
     assertArrayEquals(out.toByteArray(), result.getResponse().getContentAsByteArray());
     call("/profile", Api.map("name", "图像测试", "avatar", null), bearer, 200);
     var reset = call("/auth/send-code", Api.map("contact", contact, "purpose", "reset"), null, 429);
-    db.exec(
+    if (redis.enabled()) {
+      // 仅清除该随机测试邮箱的冷却，保留跨用途限流断言。
+      try (var client = new redis.clients.jedis.JedisPooled(java.net.URI.create(
+          System.getenv("APP_REDIS_URL")))) {
+        client.del(redis.prefix+"cool:"+authService.codeHash("account:"+contact));
+      }
+    } else db.exec(
         "UPDATE verification_challenges SET issued_at=issued_at-61000 WHERE account=?", contact);
     reset = call("/auth/send-code", Api.map("contact", contact, "purpose", "reset"), null, 200);
     call(

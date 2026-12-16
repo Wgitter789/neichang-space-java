@@ -7,6 +7,10 @@ import java.util.List;
 import java.util.Map;
 import org.apache.ibatis.annotations.*;
 
+/**
+ * 设备借用契约的专用 MyBatis 映射。
+ * SQL 仅访问 contract_* 表；资源锁、申请锁、库存占用及幂等键各有明确的查询方法。
+ */
 @Mapper
 interface GearMapper {
   String EQUIPMENT_FIELDS =
@@ -40,10 +44,16 @@ interface GearMapper {
       </where>
       """;
 
+  /**
+   * 按用户名读取设备契约账号及密码摘要、角色。
+   */
   @Select(
       "SELECT id, username, password_hash, role FROM contract_users WHERE username = #{username}")
   User user(String username);
 
+  /**
+   * 按关键词、分类和状态筛选并分页读取设备。
+   */
   @Select(
       "<script>SELECT "
           + EQUIPMENT_FIELDS
@@ -52,12 +62,21 @@ interface GearMapper {
           + " ORDER BY id LIMIT #{paging.size} OFFSET #{paging.offset}</script>")
   List<Equipment> equipments(EquipmentQuery query);
 
+  /**
+   * 使用与列表相同的筛选条件统计设备总数。
+   */
   @Select("<script>SELECT COUNT(*) FROM contract_equipments " + EQUIPMENT_FILTER + "</script>")
   long equipmentCount(EquipmentQuery query);
 
+  /**
+   * 读取设备并持有排他行锁，供上层事务串行化库存相关变更。
+   */
   @Select("SELECT " + EQUIPMENT_FIELDS + " FROM contract_equipments WHERE id = #{id} FOR UPDATE")
   Equipment lockEquipment(long id);
 
+  /**
+   * 新建设备并回填生成主键。
+   */
   @Insert(
       """
       INSERT INTO contract_equipments (name, model, category, status, total_quantity, remark, created_at, updated_at)
@@ -66,6 +85,9 @@ interface GearMapper {
   @Options(useGeneratedKeys = true, keyProperty = "id")
   void addEquipment(Map<String, Object> values);
 
+  /**
+   * 按编号更新已校验的设备字段。
+   */
   @Update(
       """
       UPDATE contract_equipments SET name=#{name}, model=#{model}, category=#{category}, status=#{status},
@@ -73,9 +95,16 @@ interface GearMapper {
       """)
   void updateEquipment(Equipment equipment);
 
+  /**
+   * 统计待审核、已通过和已借出申请数，用于报废或减库存限制。
+   */
   @Select("SELECT COUNT(*) FROM contract_borrow_requests WHERE equipment_id=#{id} AND " + ACTIVE)
   long activeCount(long id);
 
+  /**
+   * 汇总有效申请在指定时间范围的占用数量。
+   * 有结束时间时按区间相交筛选；结束为空时按给定时点筛选，首尾相接的借用不重叠。
+   */
   @Select(
       "<script>SELECT equipment_id, SUM(quantity) AS used FROM contract_borrow_requests WHERE "
           + ACTIVE
@@ -93,6 +122,9 @@ interface GearMapper {
       @Param("start") LocalDateTime start,
       @Param("end") LocalDateTime end);
 
+  /**
+   * 新建 PENDING 借用申请并回填主键。
+   */
   @Insert(
       """
       INSERT INTO contract_borrow_requests (equipment_id, user_id, quantity, start_time, end_time, purpose, state, created_at, updated_at)
@@ -101,9 +133,15 @@ interface GearMapper {
   @Options(useGeneratedKeys = true, keyProperty = "id")
   void addBorrow(Map<String, Object> values);
 
+  /**
+   * 联结设备、申请者及审核者信息，读取单条借用详情。
+   */
   @Select(BORROW_SELECT + " WHERE br.id=#{id}")
   Borrow borrow(long id);
 
+  /**
+   * 按筛选条件分页读取借用详情，优先展示较新记录。
+   */
   @Select(
       "<script>"
           + BORROW_SELECT
@@ -112,15 +150,28 @@ interface GearMapper {
           + " #{paging.offset}</script>")
   List<Borrow> borrows(BorrowQuery query);
 
+  /**
+   * 使用与申请列表相同的筛选条件统计总数。
+   */
   @Select("<script>SELECT COUNT(*) FROM contract_borrow_requests br " + BORROW_FILTER + "</script>")
   long borrowCount(BorrowQuery query);
 
+  /**
+   * 读取申请所属设备编号，供服务按设备再申请的固定顺序加锁。
+   */
   @Select("SELECT equipment_id FROM contract_borrow_requests WHERE id=#{id}")
   Long borrowEquipmentId(long id);
 
+  /**
+   * 锁定申请并读取状态与归属，供状态机检查使用。
+   */
   @Select("SELECT id, user_id, state FROM contract_borrow_requests WHERE id=#{id} FOR UPDATE")
   BorrowLock lockBorrow(long id);
 
+  /**
+   * 更新申请状态及相应审核、领取或归还时间字段。
+   * 允许的状态迁移已在服务层校验，此映射负责执行对应字段更新。
+   */
   @Update(
       """
       <script>
@@ -139,6 +190,9 @@ interface GearMapper {
       @Param("reviewer") Long reviewer,
       @Param("reason") String reason);
 
+  /**
+   * 按用户与请求键插入占位记录，重复键时保持已有记录内容。
+   */
   @Insert(
       """
       INSERT INTO contract_idempotency_records (user_id, request_key, fingerprint) VALUES (#{user}, #{key}, #{fingerprint})
@@ -147,6 +201,9 @@ interface GearMapper {
   void ensureIdempotency(
       @Param("user") long user, @Param("key") byte[] key, @Param("fingerprint") String fingerprint);
 
+  /**
+   * 锁定请求键记录并读取指纹、响应 JSON 和有效期。
+   */
   @Select(
       """
       SELECT fingerprint, CAST(response_json AS CHAR CHARACTER SET utf8mb4) AS response_json, expires_at
@@ -154,6 +211,9 @@ interface GearMapper {
       """)
   Idempotency lockIdempotency(@Param("user") long user, @Param("key") byte[] key);
 
+  /**
+   * 保存成功创建的请求指纹、响应与过期时间。
+   */
   @Update(
       """
       UPDATE contract_idempotency_records SET fingerprint=#{fingerprint}, response_json=#{data}, expires_at=#{expires}

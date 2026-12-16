@@ -11,6 +11,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * 空间预约的工作人员管理服务。
+ * 释放、归档、恢复、关闭位置和生成二维码标签均按管理权限校验；关键变更记录操作原因与审计信息。
+ */
 @org.springframework.stereotype.Service
 class ManagementService {
   final Store db;
@@ -41,6 +45,9 @@ class ManagementService {
     this.ops = ops;
   }
 
+  /**
+   * 检查空间管理权限并刷新到期状态，按是否归档返回预约列表。
+   */
   Object list(int archived) {
     actors.staff("space.manage");
     bookings.settle();
@@ -56,6 +63,9 @@ class ManagementService {
             .toList());
   }
 
+  /**
+   * 校验资源编号后查询该位置尚未结束的有效占用。
+   */
   Object occupancy(String resourceId) {
     actors.staff("space.manage");
     catalog.resource(resourceId);
@@ -73,10 +83,17 @@ class ManagementService {
             .toList());
   }
 
+  /**
+   * 判断预约是否仍处于未签到或已签到的活动状态。
+   */
   static boolean active(Map<String, Object> row) {
     return Set.of("booked", "checked_in").contains(row.get("status"));
   }
 
+  /**
+   * 将活动预约取消或结束；管理员结束的使用来源标记为 ADMIN_RELEASE。
+   * 此方法在上层已持有相关锁的事务中使用。
+   */
   void release(Map<String, Object> row) {
     if (!active(row)) throw Api.fail(409, "预约已结束");
     if("checked_in".equals(row.get("status"))) db.exec("UPDATE bookings SET usage_end_at=?,usage_end_source='ADMIN_RELEASE' WHERE id=?",clock.millis(),row.get("id"));
@@ -86,6 +103,10 @@ class ManagementService {
         row.get("id"));
   }
 
+  /**
+   * 在事务中执行管理员释放、归档或恢复，并记录原因与审计。
+   * 先锁用户和资源再锁预约；有效预约需先释放才能归档，恢复只移除归档记录。
+   */
   Object action(String id, String action, Map<String, Object> body) {
     long actor = Api.num(actors.staff("space.manage"), "id");
     String reason = Api.text(body, "reason", 200);
@@ -121,6 +142,10 @@ class ManagementService {
     return Api.ok(Api.map("ok", true));
   }
 
+  /**
+   * 在资源锁保护下关闭或恢复位置，并记录关闭历史。
+   * 仍有有效预约且未强制处理时拒绝关闭；强制关闭逐条释放预约并通知用户。
+   */
   Object closure(Map<String, Object> body) {
     long actor = Api.num(actors.staff("space.manage"), "id");
     String id = Api.text(body, "resourceId", 64);
@@ -162,6 +187,9 @@ class ManagementService {
     return Api.ok(Api.map("ok", true));
   }
 
+  /**
+   * 校验管理权限后返回管理审计记录。
+   */
   Object audit() {
     actors.staff("space.manage");
     return Api.ok(
@@ -170,6 +198,9 @@ class ManagementService {
                 + " admin_audit a JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 100"));
   }
 
+  /**
+   * 为资源创建或取得签到令牌，并生成使用公开访问地址的二维码标签。
+   */
   Object tag(Map<String, Object> body) throws Exception {
     actors.staff("space.manage");
     String id = Api.text(body, "resourceId", 64);

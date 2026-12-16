@@ -4,6 +4,10 @@ import java.time.Clock;
 import java.util.*;
 import org.springframework.stereotype.Service;
 
+/**
+ * 开放日历与临时关闭规则。
+ * 支持全馆、楼层和单个资源范围；查询时按资源优先、楼层其次、全馆最后选取开放例外，并处理关闭区间。
+ */
 @Service
 class CalendarService {
   final Store db;
@@ -20,6 +24,9 @@ class CalendarService {
     this.clock = clock;
   }
 
+  /**
+   * 判断开放规则的范围是否覆盖指定资源。
+   */
   boolean applies(Map<String, Object> event, Map<String, Object> resource) {
     return event.get("scope_type").equals("all")
         || event.get("scope_type").equals("floor")
@@ -28,6 +35,9 @@ class CalendarService {
             && event.get("scope_id").equals(resource.get("id"));
   }
 
+  /**
+   * 查询与区间相交且尚未撤销的规则，按范围精细程度及新旧顺序排序。
+   */
   List<Map<String, Object>> affecting(Map<String, Object> resource, long a, long b) {
     return db
         .list(
@@ -41,11 +51,16 @@ class CalendarService {
         .toList();
   }
 
+  /**
+   * 先应用适用的开放窗口，再校验基础预约规则和临时关闭区间。
+   * 返回 null 表示未发现日历层面的限制，资源永久关闭及预约占用仍由调用方检查。
+   */
   Map<String, Object> issue(String resourceId, String date, String start, String end, long now) {
     var resource = catalog.resource(resourceId);
     long a = Catalog.at(date, start), b = Catalog.at(date, end), day = Catalog.at(date, "00:00");
     var floor = new LinkedHashMap<>(catalog.byFloor.get(Api.str(resource, "floorId")));
     var events = affecting(resource, day, day + 86400000);
+    // affecting 已按资源、楼层、全馆和编号倒序排序，因此首个开放窗口就是当前优先规则。
     var opening = events.stream().filter(e -> e.get("kind").equals("OPEN_WINDOW")).findFirst();
     if (opening.isPresent()) {
       floor.put(
@@ -69,6 +84,9 @@ class CalendarService {
     return null;
   }
 
+  /**
+   * 将全馆、楼层或资源范围展开为资源列表，并按编号排序。
+   */
   List<Map<String, Object>> resources(String type, String id) {
     if (!Set.of("all", "floor", "resource").contains(type)) throw Api.fail(400, "开放日历范围无效");
     if (type.equals("resource")) return List.of(catalog.resource(id));
@@ -79,6 +97,9 @@ class CalendarService {
         .toList();
   }
 
+  /**
+   * 将日历数据库字段映射为对外字段，统一转换时间表示。
+   */
   Map<String, Object> view(Map<String, Object> e) {
     return Api.map(
         "id",
@@ -99,6 +120,9 @@ class CalendarService {
         OperationsSupport.iso(e.get("created_at")));
   }
 
+  /**
+   * 校验登录与查询区间后，返回相交且未撤销的日历安排。
+   */
   Object list(long a, long b) {
     actors.current();
     if (a >= b || b - a > 366L * 86400000) throw Api.fail(400, "查询时间范围无效");
@@ -113,6 +137,10 @@ class CalendarService {
         .toList();
   }
 
+  /**
+   * 创建开放安排，并处理受到影响的有效预约。
+   * 先锁定范围内资源再检查影响；存在冲突而未指定 force 时拒绝写入，强制处理则同步结束或取消预约并发送通知、记录审计。
+   */
   Object create(Map<String, Object> body, long actor) {
     actors.staff("space.manage");
     String type = Api.text(body, "scopeType", 16),
@@ -146,6 +174,7 @@ class CalendarService {
                 : Catalog.today(s).equals(Catalog.today(a)) && (s < a || e > b);
         if (conflict) affected.add(booking);
       }
+    // 存在受影响的有效预约时先返回冲突，调用者明确强制处理后才创建规则及处理预约。
     if (!affected.isEmpty() && !Boolean.TRUE.equals(body.get("force")))
       throw new Api.Failure(
           409, "ACTIVE_REQUESTS_EXIST", "影响 " + affected.size() + " 条有效预约，请核对后确认处理");
@@ -162,6 +191,7 @@ class CalendarService {
             reason,
             actor,
             clock.millis());
+    // 强制调整结束已签到预约时标记管理员释放来源，供实际使用统计与庄园奖励识别。
     for (var row : affected) {
       String status = row.get("status").equals("checked_in") ? "completed" : "cancelled";
       if("checked_in".equals(row.get("status"))) db.exec("UPDATE bookings SET usage_end_at=?,usage_end_source='ADMIN_RELEASE' WHERE id=?",clock.millis(),row.get("id"));
@@ -182,6 +212,9 @@ class CalendarService {
         affected.size());
   }
 
+  /**
+   * 只计算开放安排将影响哪些预约，供提交前查看，不写入日历或预约。
+   */
   Object preview(Map<String, Object> body) {
     actors.staff("space.manage");
     String type = Api.text(body, "scopeType", 16),
@@ -218,6 +251,10 @@ class CalendarService {
     return Api.map("affected", affected, "count", affected.size());
   }
 
+  /**
+   * 锁定规则及相关资源后标记撤销并写审计。
+   * 撤销仅改变规则有效性，不自动恢复此前已取消或结束的预约。
+   */
   Object disable(long id, long actor) {
     actors.staff("space.manage");
     var e = db.required("SELECT * FROM opening_events WHERE id=? FOR UPDATE", id);

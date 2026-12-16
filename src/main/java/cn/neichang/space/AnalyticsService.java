@@ -6,8 +6,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
 /** One metric implementation shared by fixed reports and the AI tool. No model SQL. */
+/**
+ * 固定报表与 AI 工具共用的确定性统计实现。
+ * 输入先转换成受限查询计划，再按图书、空间、用户三个领域聚合；输出指标、图表和可引用证据。模型不提供 SQL。
+ */
 @Service
 class AnalyticsService {
+  @org.springframework.beans.factory.annotation.Autowired LibRedis redis;
   final Store db;
   final Catalog catalog;
   final Clock clock;
@@ -18,8 +23,14 @@ class AnalyticsService {
     this.clock = clock;
   }
 
+  /**
+   * 统计领域、时间边界、对比开关及展示上限组成的不可变查询计划。
+   */
   record Plan(
       String domain, long start, long end, boolean comparison, String spaceType, int limit) {
+    /**
+     * 将查询计划转换为响应数据，并附加对比期和时区。
+     */
     Map<String, Object> view() {
       return Api.map(
           "domain",
@@ -47,6 +58,10 @@ class AnalyticsService {
     }
   }
 
+  /**
+   * 将外部输入收敛为受限统计计划。
+   * 限定领域、空间类型、结果数量和最多 90 天的有效历史区间；默认截至上海日期的当天零点，结束时间不超过当前时刻。
+   */
   Plan plan(Map<String, Object> input) {
     String domain = Objects.toString(input.get("domain"), "integrated");
     String kind = Objects.toString(input.get("spaceType"), "all");
@@ -73,6 +88,10 @@ class AnalyticsService {
         domain, start, end, !Boolean.FALSE.equals(input.get("comparison")), kind, (int) limit);
   }
 
+  /**
+   * 在只读可重复读事务中生成统计快照、图表、摘要及证据索引。
+   * 对比期与本期等长且紧邻本期之前；确定性结论引用指标或表格证据，演示数据与统计限制单独披露。
+   */
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public Map<String, Object> query(Map<String, Object> input) {
     Plan p = plan(input);
@@ -81,6 +100,7 @@ class AnalyticsService {
     var charts = new ArrayList<Map<String, Object>>();
     var limits = new ArrayList<String>();
     var evidence = new LinkedHashMap<String, Object>();
+    // 对比区间长度与本期一致，紧邻本期之前，避免直接套用自然月天数。
     long previous = p.start - (p.end - p.start);
     if (Set.of("book", "integrated").contains(p.domain))
       book(p, previous, metrics, tables, charts, limits, evidence);
@@ -176,14 +196,23 @@ class AnalyticsService {
         "data_ready");
   }
 
+  /**
+   * 将统计浮点结果保留到既有实现指定的精度。
+   */
   static double rounded(double x) {
     return Math.round(x * 100d) / 100d;
   }
 
+  /**
+   * 计算百分比；分母为零时返回 null，避免把无法计算的比例误写成零。
+   */
   static Double ratio(double a, double b) {
     return b == 0 ? null : rounded(a / b * 100);
   }
 
+  /**
+   * 注册一个指标及其对比信息，并将该指标加入可引用的证据索引。
+   */
   static void metric(
       List<Map<String, Object>> out,
       Map<String, Object> evidence,
@@ -219,6 +248,9 @@ class AnalyticsService {
     evidence.put(id, m);
   }
 
+  /**
+   * 注册表格数据，并为表格行附加可追溯的证据引用。
+   */
   static void table(
       List<Map<String, Object>> tables,
       Map<String, Object> evidence,
@@ -234,6 +266,9 @@ class AnalyticsService {
     tables.add(Api.map("id", id, "title", title, "columns", columns, "rows", rows));
   }
 
+  /**
+   * 将确定性统计行映射为图表所需的标签、数值与单位。
+   */
   static void chart(
       List<Map<String, Object>> charts,
       String id,
@@ -264,17 +299,27 @@ class AnalyticsService {
                 .toList()));
   }
 
+  /**
+   * 按传入的字段名与展示名称构造表格列定义。
+   */
   static Map<String, String> columns(String... pairs) {
     var out = new LinkedHashMap<String, String>();
     for (int i = 0; i < pairs.length; i += 2) out.put(pairs[i], pairs[i + 1]);
     return out;
   }
 
+  /**
+   * 按实际借出时间统计给定区间内的借阅次数。
+   */
   long loans(long a, long b) {
     return db.count(
         "SELECT COUNT(*) FROM library_loans WHERE borrowed_at>=? AND borrowed_at<?", a, b);
   }
 
+  /**
+   * 汇总图书借阅、归还、逾期、分类及趋势指标。
+   * 统计结果由数据库事实计算；本期与上期按同一套口径处理，再填充表格、图表和限制说明。
+   */
   void book(
       Plan p,
       long prev,
@@ -347,16 +392,7 @@ class AnalyticsService {
     }
     table(t, e, "book.categories", "分类借阅及等长周期对比", categoryColumns, categories);
     chart(c, "book.categories", "分类借阅", "次", categories, "label", "value");
-    var popular =
-        db.list(
-            "SELECT b.id AS bookId,b.title AS label,COUNT(*) AS value,(SELECT COUNT(*) FROM"
-                + " library_copies x WHERE x.book_id=b.id AND x.status='AVAILABLE') AS available"
-                + " FROM library_loans l JOIN library_books b ON b.id=l.book_id WHERE"
-                + " l.borrowed_at>=? AND l.borrowed_at<? GROUP BY b.id,b.title ORDER BY value"
-                + " DESC,b.id LIMIT ?",
-            p.start,
-            p.end,
-            p.limit);
+    var popular = popular(p);
     table(
         t,
         e,
@@ -392,6 +428,10 @@ class AnalyticsService {
     l.add("旧借阅部分缺少单册关联，本版不推断历史单册利用率；逾期归还按记录中最终到期时间计算。");
   }
 
+  /**
+   * 合并本期与上期分类借阅量，计算变化并排序。
+   * 上期为零时变化百分比返回空值，同时给出原因，避免除零和误导性增长率。
+   */
   List<Map<String, Object>> categoryRows(Plan p, long previous) {
     String sql =
         "SELECT b.category AS label,COUNT(*) AS value FROM library_loans l JOIN library_books b ON"
@@ -430,8 +470,14 @@ class AnalyticsService {
             .toList());
   }
 
+  /**
+   * 以毫秒时间戳表示的起止区间，供区间合并、求交或按日拆分使用。
+   */
   record Span(long start, long end) {}
 
+  /**
+   * 排序并合并重叠或相邻的有效时间区间，避免重复计时。
+   */
   static List<Span> merge(List<Span> input) {
     var sorted =
         input.stream()
@@ -449,10 +495,16 @@ class AnalyticsService {
     return out;
   }
 
+  /**
+   * 对合并后的区间求毫秒总长度。
+   */
   static long length(List<Span> spans) {
     return merge(spans).stream().mapToLong(s -> s.end - s.start).sum();
   }
 
+  /**
+   * 计算两组时间区间的交集，并合并可能重叠的结果。
+   */
   static List<Span> intersect(List<Span> a, List<Span> b) {
     var out = new ArrayList<Span>();
     for (var x : a)
@@ -462,6 +514,9 @@ class AnalyticsService {
     return merge(out);
   }
 
+  /**
+   * 从源区间中逐一扣除关闭区间，保留仍可用的片段。
+   */
   static List<Span> subtract(List<Span> source, List<Span> cuts) {
     var out = new ArrayList<>(merge(source));
     for (var cut : merge(cuts)) {
@@ -478,6 +533,9 @@ class AnalyticsService {
     return out;
   }
 
+  /**
+   * 判断日历事件的全馆、楼层或资源范围是否覆盖指定资源。
+   */
   boolean applies(Map<String, Object> ev, Map<String, Object> r) {
     return "all".equals(ev.get("scope_type"))
         || "floor".equals(ev.get("scope_type"))
@@ -486,6 +544,10 @@ class AnalyticsService {
             && Objects.equals(ev.get("scope_id"), r.get("id"));
   }
 
+  /**
+   * 重建统计区间内资源实际适用的开放时段。
+   * 按规则创建和撤销时间切片，选取当时有效的开放窗口，再扣除日历关闭和资源关闭历史，避免用当前规则反推全部历史。
+   */
   List<Span> opening(
       Map<String, Object> resource,
       long a,
@@ -523,6 +585,7 @@ class AnalyticsService {
                               .reversed()))
               .toList();
       // Reconstruct the rule that was active at each instant, including later revoked windows.
+      // 按规则生效与撤销时刻切片，逐片重建历史开放窗口；不能用现在的开放状态代替历史。
       var boundaries = new TreeSet<Long>(List.of(Math.max(a, day), Math.min(b, next)));
       for (var ev : windows)
         for (String field : List.of("created_at", "disabled_at"))
@@ -553,6 +616,7 @@ class AnalyticsService {
                 : Math.min(Api.num(ev, "end_at"), Api.num(ev, "disabled_at"));
         cuts.add(new Span(Math.max(Api.num(ev, "start_at"), Api.num(ev, "created_at")), end));
       }
+    // 把关闭和恢复事件配对为关闭区间；尚未恢复的关闭持续到查询结束。
     long closedAt = -1;
     for (var ev : closures)
       if (Objects.equals(ev.get("resource_id"), resource.get("id"))) {
@@ -569,6 +633,10 @@ class AnalyticsService {
     return subtract(result, cuts);
   }
 
+  /**
+   * 将预约、签到、开放日历和关闭历史按自习区或研讨间汇总。
+   * 计划时长与使用相关时长分别计算，并与可统计的开放区间求交，保持分子与分母口径一致。
+   */
   List<Map<String, Object>> spaceRows(Plan p) {
     var bookings =
         db.list(
@@ -699,6 +767,9 @@ class AnalyticsService {
     return out;
   }
 
+  /**
+   * 汇总空间指标、分区对比与同类平均水平，生成表格及图表。
+   */
   void space(
       Plan p,
       long prev,
@@ -803,12 +874,18 @@ class AnalyticsService {
       l.add("本期或对比期早于资源关闭事件的完整记录起点；更早区间不按当前关闭状态倒推历史分母，跨越起点的覆盖率比较存在数据限制。");
   }
 
+  /**
+   * 执行固定查询并提取去重用户编号，用于集合口径的用户统计。
+   */
   Set<Long> ids(String sql, long a, long b) {
     var result = new HashSet<Long>();
     for (var row : db.list(sql, a, b)) result.add(Api.num(row, "user_id"));
     return result;
   }
 
+  /**
+   * 合并给定时期的活动用户集合，按用户去重后计数。
+   */
   long active(long a, long b) {
     var borrowed =
         ids(
@@ -824,6 +901,10 @@ class AnalyticsService {
     return borrowed.size();
   }
 
+  /**
+   * 通过借阅、签到等用户集合计算活跃与交叉使用指标。
+   * 交集用于表达同时使用两类服务的人群；相关占比按各自分母分别计算。
+   */
   void users(
       Plan p,
       long prev,
@@ -882,5 +963,40 @@ class AnalyticsService {
     table(t, e, "users.segments", "用户群体", Map.of("label", "群体", "value", "人数"), rows);
     chart(c, "users.segments", "用户群体", "人", rows, "label", "value");
     l.add("群体按实际取书及签到划分；无业务活动型以当前账号集合为分母，不能解释为历史月末注册用户规模。");
+  }
+
+  // 跨查询共享同一时间窗口前 30 本，仅缓存计数，书名和可借库存始终实时读取。
+  List<Map<String,Object>> popular(Plan p) {
+    boolean cache = redis != null && redis.enabled();
+    String key = "popular:"+p.start+":"+p.end;
+    var scores = cache ? redis.ranking(key,p.limit) : null;
+    if (scores!=null && !scores.isEmpty()) {
+      var current = db.list("SELECT b.id AS bookId,b.title AS label,(SELECT COUNT(*) FROM library_copies x"
+          +" WHERE x.book_id=b.id AND x.status='AVAILABLE') AS available FROM library_books b WHERE b.id IN ("
+          +String.join(",",Collections.nCopies(scores.size(),"?"))+")",scores.keySet().toArray());
+      if (current.size()==scores.size()) {
+        var byId = new HashMap<Long,Map<String,Object>>();
+        for (var row : current) byId.put(Api.num(row,"bookId"),row);
+        var ordered = new ArrayList<Map<String,Object>>();
+        scores.forEach((id,count) -> {
+          var row = byId.get(id);
+          row.put("value",count);
+          ordered.add(row);
+        });
+        return ordered;
+      }
+    }
+    var rows =
+        db.list(
+            "SELECT b.id AS bookId,b.title AS label,COUNT(*) AS value,(SELECT COUNT(*) FROM"
+                + " library_copies x WHERE x.book_id=b.id AND x.status='AVAILABLE') AS available"
+                + " FROM library_loans l JOIN library_books b ON b.id=l.book_id WHERE"
+                + " l.borrowed_at>=? AND l.borrowed_at<? GROUP BY b.id,b.title ORDER BY value"
+                + " DESC,b.id LIMIT ?",
+            p.start,
+            p.end,
+            cache ? 30 : p.limit);
+    if (cache) redis.publish(key,rows);
+    return rows.stream().limit(p.limit).toList();
   }
 }

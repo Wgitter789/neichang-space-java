@@ -6,6 +6,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * 论坛帖子、评论、举报、删除恢复与反馈处理。
+ * 结合记录归属和论坛审核权限限制操作；帖子、评论及处理记录分别保存，便于呈现上下文和追溯处理过程。
+ */
 @org.springframework.stereotype.Service
 class CommunityService {
   private static final int REPLIES_PER_PAGE = 40;
@@ -34,6 +38,9 @@ class CommunityService {
     this.ops = ops;
   }
 
+  /**
+   * 读取指定帖子；缺失记录通过统一的必需查询规则报错。
+   */
   Map<String, Object> post(long id) {
     return db.required(
         "SELECT p.*,u.name author,u.avatar_version, (SELECT COUNT(*) FROM demo_content d WHERE"
@@ -42,6 +49,9 @@ class CommunityService {
         id);
   }
 
+  /**
+   * 组合帖子展示信息及当前用户可执行操作，供列表与详情复用。
+   */
   Map<String, Object> view(Map<String, Object> row, long user, boolean staff) {
     return Api.map(
         "id",
@@ -68,11 +78,17 @@ class CommunityService {
         staff || Api.num(row, "author_id") == user);
   }
 
+  /**
+   * 规范化论坛分页参数。
+   */
   int page(int page) {
     if (page < 1 || page > 1000) throw Api.fail(400, "页码无效");
     return page;
   }
 
+  /**
+   * 按分类和关键词分页查询帖子，并结合当前用户权限生成展示结果。
+   */
   Object list(String category, int page, String q) {
     var user = actors.current();
     if (!category.isEmpty() && !content.forumCodes.contains(category)) throw Api.fail(400, "版块无效");
@@ -114,6 +130,9 @@ class CommunityService {
             rows.size() > 20));
   }
 
+  /**
+   * 校验用户和帖子输入后创建内容，返回新帖子信息。
+   */
   Object create(Map<String, Object> body) {
     var user = actors.current();
     String category = Api.text(body, "category", 16);
@@ -133,6 +152,9 @@ class CommunityService {
     return Api.created(view(post(id), Api.num(user, "id"), actors.allowed(user, "forum.moderate")));
   }
 
+  /**
+   * 返回帖子详情与评论分页；指定回复编号时处理相关定位信息。
+   */
   @Transactional(readOnly = true)
   Object detail(long id, int page, Long replyId) {
     var user = actors.current();
@@ -181,6 +203,9 @@ class CommunityService {
             rows.size() > REPLIES_PER_PAGE));
   }
 
+  /**
+   * 将评论及回复对象信息组合成展示视图，附加归属和审核相关操作能力。
+   */
   private Map<String, Object> replyView(Map<String, Object> row, long user, boolean staff) {
     var reply = view(row, user, staff);
     if (row.get("parent_reply_id") != null) {
@@ -197,6 +222,9 @@ class CommunityService {
     return reply;
   }
 
+  /**
+   * 在事务内校验帖子与回复目标，创建评论或针对具体评论的回复。
+   */
   Object reply(long id, Map<String, Object> body) {
     long user = actors.id();
     String text = Api.text(body, "body", 600);
@@ -226,6 +254,9 @@ class CommunityService {
     return Api.created(Api.map("id", reply));
   }
 
+  /**
+   * 校验举报原因并记录用户对指定帖子的举报。
+   */
   Object report(long id, Map<String, Object> body) {
     long user = actors.id();
     tx.executeWithoutResult(
@@ -252,6 +283,10 @@ class CommunityService {
     return Api.ok(Api.map("ok", true));
   }
 
+  /**
+   * 根据内容类型、归属、权限及当前删除状态处理删除或恢复。
+   * 保留内容处理痕迹，供后续恢复与处理记录查询使用。
+   */
   Object deletion(String kind, long id, String action, Map<String, Object> body) {
     var user = actors.current();
     boolean staff = actors.allowed(user, "forum.moderate");
@@ -293,6 +328,9 @@ class CommunityService {
     return Api.ok(Api.map("ok", true));
   }
 
+  /**
+   * 返回当前调用者可见的已删除内容。
+   */
   Object deleted() {
     var user = actors.staff("forum.moderate");
     List<Map<String, Object>> results = new ArrayList<>();
@@ -316,6 +354,9 @@ class CommunityService {
     return Api.ok(results);
   }
 
+  /**
+   * 检查审核权限后返回举报待处理信息。
+   */
   Object reports() {
     actors.staff("forum.moderate");
     return Api.ok(
@@ -327,6 +368,9 @@ class CommunityService {
                 + " DESC LIMIT 100"));
   }
 
+  /**
+   * 在审核权限和记录状态校验后处理举报，保存处理结果及相关内容动作。
+   */
   Object moderate(long id, Map<String, Object> body) {
     long user = Api.num(actors.staff("forum.moderate"), "id");
     String decision = Api.text(body, "decision", 16);
@@ -395,6 +439,9 @@ class CommunityService {
     return Api.ok(Api.map("ok", true));
   }
 
+  /**
+   * 校验并保存用户反馈。
+   */
   Object feedback(Map<String, Object> body) {
     long user = actors.id();
     String booking = Api.text(body, "bookingId", 191), category = Api.text(body, "category", 16);
@@ -413,6 +460,9 @@ class CommunityService {
                 clock.millis())));
   }
 
+  /**
+   * 按当前用户和请求上下文返回可见反馈。
+   */
   Object feedbacks(jakarta.servlet.http.HttpServletRequest req) {
     boolean staff = req.getRequestURI().contains("/admin/");
     long user = Api.num(staff ? actors.staff("support.manage") : actors.current(), "id");
@@ -433,6 +483,9 @@ class CommunityService {
     return Api.ok(rows);
   }
 
+  /**
+   * 检查处理权限并记录反馈的解决结果。
+   */
   Object resolve(long id, Map<String, Object> body) {
     long user = Api.num(actors.staff("support.manage"), "id");
     if (db.exec(

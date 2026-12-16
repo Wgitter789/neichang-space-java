@@ -6,6 +6,10 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
+/**
+ * 预约创建、可用性计算及取消和签到规则。
+ * 写操作结合用户锁、资源锁或预约行锁校验冲突；预约状态与签到时间共同决定可执行操作。
+ */
 @Service
 class BookingService {
   final Store db;
@@ -23,6 +27,10 @@ class BookingService {
     this.ops = ops;
   }
 
+  /**
+   * 推进到期预约状态。
+   * 开始 20 分钟仍未签到的预约标记为 missed；到达结束时间的已签到预约标记为 completed，并记录计划结束作为有效使用终点。
+   */
   @Scheduled(fixedDelay = 10000)
   public void settle() {
     long now = clock.millis();
@@ -31,7 +39,12 @@ class BookingService {
     db.exec("UPDATE bookings SET status='completed',usage_end_at=end_at,usage_end_source='SCHEDULED' WHERE status='checked_in' AND end_at<=?", now);
   }
 
+  /**
+   * 将预约记录转换为页面视图，按当前时间计算取消、签到、改约和提前结束能力。
+   * 时间字段以毫秒为基础；附加管理员释放原因和实际签到时间，供界面解释当前状态。
+   */
   Map<String, Object> view(Map<String, Object> row) {
+    // 视图中的操作开关随当前时间变化；客户端展示开关不能替代写操作时的再次校验。
     long now = clock.millis(), a = Api.num(row, "start_at");
     var resource = catalog.resource(Api.str(row, "resource_id"));
     String status = Api.str(row, "status");
@@ -76,12 +89,17 @@ class BookingService {
     return result;
   }
 
+  /**
+   * 汇总指定楼层当天的资源状态与占用时间轴。
+   * 区间相交使用 start < 对方结束且 end > 对方开始，因此首尾相接不算冲突；资源关闭和日历规则共同决定能否预约。
+   */
   Map<String, Object> availability(String floorId, String date, String start, String end) {
     settle();
     if (!catalog.byFloor.containsKey(floorId)) throw Api.fail(404, "楼层不存在");
     var floor = new LinkedHashMap<>(catalog.byFloor.get(floorId));
     long a = Catalog.at(date, start), b = Catalog.at(date, end), day = Catalog.at(date, "00:00");
     var issue = catalog.issue(date, start, end, floor, clock.millis());
+    // 先取当天有效占用，再逐资源判断所选时段是否重叠，并生成分钟刻度的 busy 区间。
     var occupied =
         db.list(
             "SELECT * FROM bookings WHERE status IN ('booked','checked_in') AND start_at<? AND"
@@ -180,6 +198,10 @@ class BookingService {
         issue);
   }
 
+  /**
+   * 在事务内创建预约，并处理相同 requestKey 的重复提交。
+   * 先锁用户，再锁资源；同键同参数返回原预约，同键不同参数报冲突。随后检查候补优先权、开放规则、资源占用和个人时段冲突。
+   */
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public Object reserve(long user, Map<String, Object> body) {
     String resourceId = Api.text(body, "resourceId", 64),
@@ -193,9 +215,11 @@ class BookingService {
     long people = "room".equals(resource.get("kind")) ? Api.number(body.get("people")) : 1;
     if (people < (resource.get("kind").equals("room") ? 2 : 1)
         || people > Api.num(resource, "capacity")) throw Api.fail(400, "人数超出容量");
+    // 固定先锁用户再锁资源，使同一用户的额度检查及同一资源的占用检查在事务内串行进行。
     db.userLock(user);
     db.required("SELECT id FROM resources WHERE id=? FOR UPDATE", resourceId);
     settle();
+    // 幂等检查放在实际冲突检查之前：重复提交同一预约返回既有结果，不被自身占用误判为冲突。
     var previous = db.one("SELECT * FROM bookings WHERE user_id=? AND request_key=?", user, key);
     if (previous != null) {
       if (resourceId.equals(previous.get("resource_id"))
@@ -204,6 +228,7 @@ class BookingService {
           && people == Api.num(previous, "people")) return view(previous);
       throw new Api.Failure(409, "KEY_CONFLICT", "请求编号已用于不同预约");
     }
+    // 正常预约不能抢占已有候补的优先权；候补分配需携带匹配的队首编号和用户。
     var waiting =
         db.one(
             "SELECT id,user_id FROM space_waitlist WHERE resource_id=? AND status='WAITING' AND"
@@ -252,6 +277,10 @@ class BookingService {
     return view(db.required("SELECT * FROM bookings WHERE id=?", id));
   }
 
+  /**
+   * 在事务内取消自己的预约或完成签到。
+   * 通过用户与预约行锁读取最新状态；取消与签到各受时间窗口约束，座位签到必须来自扫码入口，重复成功操作返回当前视图。
+   */
   @Transactional
   public Object action(long user, String id, String action, boolean scan) {
     db.userLock(user);

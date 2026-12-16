@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import {
-  Armchair, Barcode, BarChart3, BellRing, BookOpen, CalendarCheck, CalendarDays, House,
+  Armchair, Barcode, BarChart3, BellRing, CalendarCheck, CalendarDays, House,
   LibraryBig, MessagesSquare, Presentation, ShieldCheck, Tickets,
 } from '@lucide/vue';
+import BrandLogo from './BrandLogo.vue';
 
 const groups = [
   { title: '馆藏与交流', links: [
@@ -30,7 +31,7 @@ const groups = [
 
 <template>
 <header class="site-header" id="sidebar">
-    <a class="brand" href="#home" aria-label="内厂学习空间"><BookOpen class="brand-mark" :size="29" :stroke-width="1.65" /><span class="brand-copy">内厂 <small>学习空间</small></span></a>
+    <a class="brand" href="#home" aria-label="Libflow 首页"><BrandLogo class="brand-mark" decorative /><span class="brand-copy">Libflow <small>图书与学习空间</small></span></a>
     <nav class="nav" id="main-nav" aria-label="主导航" hidden>
       <div class="nav-group" v-for="group in groups" :key="group.title" role="group" :aria-label="group.title">
       <p class="nav-group-title">{{ group.title }}</p>

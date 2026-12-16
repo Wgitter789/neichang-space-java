@@ -88,7 +88,24 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
             ctx = Context("t"*64, "s"*48, "http://java", FakeModel([{"positiveTags": ["悬疑"], "negativeTags": ["恐怖"]}]), client)
             out = await user_graph.ainvoke({"request": {"text": "悬疑但不要恐怖", "availableOnly": True}, "now": "2026-11-26T00:00:00Z"}, context=ctx)
         self.assertTrue(seen[0]["availableOnly"])
+        self.assertEqual(out["result"]["_parsedQuery"], seen[0])
         self.assertEqual(out["result"]["items"][0]["reason"], "来自Java")
+
+    async def test_original_constraints_and_java_explanation_survive_model_output(self):
+        seen = []
+        java_plan = {"positiveTags": ["Java", "后端开发"], "negativeTags": ["Python"], "availableOnly": True}
+        def respond(req):
+            seen.append(json.loads(req.content))
+            return httpx.Response(200, json={"code": "OK", "data": {"items": [], "extractedPreferences": java_plan}})
+        async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+            ctx = Context("t"*64, "s"*48, "http://java", FakeModel([{
+                "positiveTags": ["后端开发"], "requiredTags": ["Java"], "negativeTags": [], "matchMode": "all"}]), client)
+            text = "Java 后端，不要 Python，只看当前可借"
+            out = await user_graph.ainvoke({"request": {"text": text}, "now": "2026-12-02T00:00:00Z"}, context=ctx)
+        self.assertEqual(seen[0]["text"], text)
+        self.assertEqual(seen[0]["requiredTags"], ["Java"])
+        self.assertNotIn("searchHints", seen[0])
+        self.assertEqual(out["result"]["extractedPreferences"], java_plan)
 
     def test_service_authentication(self):
         client = TestClient(app)

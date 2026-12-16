@@ -1,0 +1,129 @@
+{
+  "date": "2026-12-03",
+  "asset_cost_total": 0,
+  "external_models": [
+    {
+      "id": "Dog",
+      "asset": "Corgi Dog",
+      "author": "Mint / Mint Modeler",
+      "url": "https://mint.gg/free-3d-models/corgi-dog",
+      "license": "CC0-1.0",
+      "file": "mint_corgi.glb",
+      "quantity": 1,
+      "changes": "缩放到总高约 0.54 m，朝向与哑光材质适配；保持自然站姿。",
+      "origin": "平台声明生成式 3D 模型；已验证真实网格。",
+      "source_file_sha256": "231fa269a0f3f1e383e194a811cc7cf67da3f7737c79b654555c29ceed1226dc",
+      "source_file_bytes": 1960944,
+      "cost": 0
+    },
+    {
+      "id": "Chicken_01 / Chicken_02",
+      "asset": "Farm Hen → 奶白羽毛变体",
+      "author": "Mint / Mint Modeler",
+      "url": "https://mint.gg/free-3d-models/farm-hen",
+      "license": "CC0-1.0",
+      "file": "mint_hen.glb",
+      "quantity": 2,
+      "changes": "将羽毛改为奶白色并烘焙独立颜色贴图；保留红鸡冠和暖黄色嘴脚。第二只局部编辑颈部为低头觅食姿态。",
+      "origin": "平台声明生成式 3D 模型；非二维图卡。",
+      "source_file_sha256": "8833425fdcee6b34ff40c6bd8cd27801f1009a491bd4fc0b58b7894272dc80e0",
+      "source_file_bytes": 1991268,
+      "cost": 0
+    },
+    {
+      "id": "Fern_01–03",
+      "asset": "Fern",
+      "author": "Grab3D",
+      "url": "https://grab3d.com/models/nature/fern/",
+      "license": "CC0-1.0",
+      "file": "grab_fern.glb",
+      "quantity": 3,
+      "changes": "降低体型，按溪岸与树根分布；重复件采用共享网格数据。",
+      "origin": "作者声明程序建模、AI 辅助代码；实际三维叶片。",
+      "source_file_sha256": "6055baa83a72bde79255a4a9bdd220cf45c718878a06cce8ade32c84bb39a1c2",
+      "source_file_bytes": 1609104,
+      "cost": 0
+    },
+    {
+      "id": "Daisies_01–02",
+      "asset": "Daisy Patch",
+      "author": "Grab3D",
+      "url": "https://grab3d.com/models/nature/daisy-patch/",
+      "license": "CC0-1.0",
+      "file": "grab_daisy.glb",
+      "quantity": 2,
+      "changes": "移除可分离的底板，根部下沉 4.5 cm，使用两小片而非成片铺满草地。",
+      "origin": "作者声明程序建模、AI 辅助代码；实际三维花瓣。",
+      "source_file_sha256": "24229bcd8bd66a1d2c10a6d05acc1fa709200704b5c1768da1583db124ef8c7a",
+      "source_file_bytes": 2220912,
+      "cost": 0
+    },
+    {
+      "id": "Reeds_01",
+      "asset": "Reeds",
+      "author": "vinish.dev",
+      "url": "https://vinish.dev/free-3d-models/grass-and-ground-cover",
+      "license": "CC-BY-4.0",
+      "file": "vinish_reeds.glb",
+      "quantity": 1,
+      "changes": "缩小到约 0.76 m 高；调整材质粗糙度。",
+      "origin": "作者发布的可编辑三维模型；按要求保留署名。",
+      "source_file_sha256": "38b69d8e84a49068e5e82685358387a19e8bebfd328af74a9ea8dd9bb4ddeb59",
+      "source_file_bytes": 194088,
+      "cost": 0
+    },
+    {
+      "id": "Cattails_01–02",
+      "asset": "Cattails",
+      "author": "vinish.dev",
+      "url": "https://vinish.dev/free-3d-models/grass-and-ground-cover",
+      "license": "CC-BY-4.0",
+      "file": "vinish_cattails.glb",
+      "quantity": 2,
+      "changes": "约 0.57 / 0.64 m 高，错开溪岸；调整材质粗糙度，保留署名。",
+      "origin": "作者发布的可编辑三维模型；按要求保留署名。",
+      "source_file_sha256": "e87240ac58d7cf865b9336cf5df655068852ae0ecca597b45d803de68fab3427",
+      "source_file_bytes": 89348,
+      "cost": 0
+    }
+  ],
+  "local_derivatives": [
+    {
+      "asset": "Low_Shrub_Ecology_01–02",
+      "quantity": 2,
+      "source": "原工程 Garden shrub 网格与原材质",
+      "changes": "独立扁矮变体，保持原有绿色调"
+    },
+    {
+      "asset": "Root_Moss_Ecology_01–03",
+      "quantity": 3,
+      "source": "原工程 Spring source moss 网格与原材质",
+      "changes": "扁平化后布置在两棵主体树根附近"
+    },
+    {
+      "asset": "Cherry_Petals_Sparse",
+      "quantity": "1 组 / 24 片",
+      "source": "本地新增真实网格 + 原工程 pinklight 材质",
+      "changes": "仅樱花树下零散落花"
+    },
+    {
+      "asset": "Edge_Vine_Ecology_01–02",
+      "quantity": 2,
+      "source": "本地短藤与叶片 + 原工程木色 / 叶色材质",
+      "changes": "少量悬垂，独立曲线和叶片对象"
+    },
+    {
+      "asset": "Cloud_Ecology_01–03",
+      "quantity": "新增 3 组，原 4 组保留",
+      "source": "原工程 Soft painted cloud puff 网格与 cloud 材质",
+      "changes": "改变组合、比例与位置，新增独立缓慢漂移动画"
+    }
+  ],
+  "credits_required": [
+    "Reeds by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. Modified: scaled and material roughness adjusted.",
+    "Cattails by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. Modified: scaled and material roughness adjusted."
+  ],
+  "cc_by_license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "cc0_license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "scope": "仅第二、三阶段。原工程保留；未导出整岛 GLB、未建立网页、未接入图书馆系统。"
+}

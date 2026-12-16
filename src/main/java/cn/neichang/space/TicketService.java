@@ -4,6 +4,10 @@ import java.time.Clock;
 import java.util.*;
 import org.springframework.stereotype.Service;
 
+/**
+ * 故障、咨询与申诉工单服务。
+ * 读者只能关联自己的预约或借阅；工单流转区分提交者和工作人员，并记录进度、通知与审计。
+ */
 @Service
 class TicketService {
   final Store db;
@@ -18,6 +22,9 @@ class TicketService {
     this.clock = clock;
   }
 
+  /**
+   * 将工单数据库字段映射为接口字段，并格式化时间。
+   */
   Map<String, Object> view(Map<String, Object> r) {
     return Api.map(
         "id",
@@ -42,6 +49,9 @@ class TicketService {
         OperationsSupport.iso(r.get("updated_at")));
   }
 
+  /**
+   * 分页返回本人或工作人员可见工单，工作人员模式额外检查管理权限。
+   */
   Object list(long user, boolean staff, int page, int size) {
     if (staff) actors.staff("support.manage");
     var p = OperationsSupport.paging(page, size);
@@ -62,6 +72,9 @@ class TicketService {
         p);
   }
 
+  /**
+   * 校验提交者身份或支持管理权限，返回工单及顺序排列的进度事件。
+   */
   Object detail(long user, long id) {
     var row = db.required("SELECT * FROM support_tickets WHERE id=?", id);
     if (Api.num(row, "user_id") != user && !actors.allowed(actors.current(), "support.manage"))
@@ -75,6 +88,10 @@ class TicketService {
     return Api.map("ticket", view(row), "events", events);
   }
 
+  /**
+   * 校验工单类型、正文和关联记录归属后创建 OPEN 工单。
+   * 申诉必须关联自己的预约或借阅；创建时同时保存首条进度并通知用户。
+   */
   Object create(long user, Map<String, Object> body) {
     String type = Api.text(body, "type", 20),
         title = Api.text(body, "title", 120),
@@ -110,6 +127,9 @@ class TicketService {
     return view(db.required("SELECT * FROM support_tickets WHERE id=?", id));
   }
 
+  /**
+   * 追加工单进度事件，保存处理人、状态和说明。
+   */
   void event(long id, long actor, String status, String text) {
     db.exec(
         "INSERT INTO ticket_events(ticket_id,actor_id,status,body,created_at) VALUES(?,?,?,?,?)",
@@ -120,6 +140,10 @@ class TicketService {
         clock.millis());
   }
 
+  /**
+   * 锁定工单，按提交者或工作人员各自允许的状态转换更新进度。
+   * 拒绝重复的末条进度；工作人员处理另写审计并向提交者发送通知。
+   */
   Object update(long actor, long id, Map<String, Object> body) {
     var row = db.required("SELECT * FROM support_tickets WHERE id=? FOR UPDATE", id);
     boolean staff = actors.allowed(actors.current(), "support.manage");
@@ -171,6 +195,9 @@ class TicketService {
     return view(db.required("SELECT * FROM support_tickets WHERE id=?", id));
   }
 
+  /**
+   * 返回当前用户相关的论坛举报及内容处理结果，供服务中心查看。
+   */
   Object forum(long user) {
     var reports =
         db.list(

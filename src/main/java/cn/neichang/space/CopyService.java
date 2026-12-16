@@ -5,6 +5,10 @@ import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+/**
+ * 实体单册的库存与流转服务。
+ * 书目表示一种图书，单册表示实际可借的一本；预留、借出、归还待上架等状态通过单册事件记录追踪。
+ */
 @Service
 class CopyService {
   final Store db;
@@ -21,6 +25,9 @@ class CopyService {
     this.ops = ops;
   }
 
+  /**
+   * 写入单册状态流转事件，保存关联借阅、操作者、前后状态和原因。
+   */
   void event(long copy, Long loan, Long actor, String from, String to, String reason) {
     db.exec(
         "INSERT INTO copy_events(copy_id,loan_id,actor_id,from_status,to_status,reason,created_at)"
@@ -34,6 +41,10 @@ class CopyService {
         clock.millis());
   }
 
+  /**
+   * 在书目锁保护下使有效单册数量与馆藏总量一致。
+   * 减少数量时仅退休 AVAILABLE 单册；增加数量时生成唯一条码并记录新建事件，不直接移除在借或预留单册。
+   */
   void sync(long book, long quantity, String location) {
     db.required("SELECT id FROM library_books WHERE id=? FOR UPDATE", book);
     long current =
@@ -76,6 +87,9 @@ class CopyService {
     }
   }
 
+  /**
+   * 查找存在过期取书申请的书目，并逐书目进入事务清理。
+   */
   void expire() {
     for (var row :
         db.list(
@@ -83,6 +97,9 @@ class CopyService {
             clock.millis())) tx.executeWithoutResult(t -> expireBook(Api.num(row, "book_id")));
   }
 
+  /**
+   * 锁定书目后将逾期未取的申请标记为过期，同时释放相应单册。
+   */
   void expireBook(long book) {
     db.required("SELECT id FROM library_books WHERE id=? FOR UPDATE", book);
     for (var l :
@@ -96,6 +113,9 @@ class CopyService {
     }
   }
 
+  /**
+   * 查询并锁定一本已上架的可用单册；无可用库存时返回 null。
+   */
   Map<String, Object> available(long book) {
     return db.one(
         "SELECT * FROM library_copies WHERE book_id=? AND status='AVAILABLE' ORDER BY id LIMIT 1"
@@ -103,6 +123,10 @@ class CopyService {
         book);
   }
 
+  /**
+   * 用条件更新把可用单册转为预留，并绑定借阅申请。
+   * 受影响行数必须为一，防止并发分配同一册；成功后发送取书通知。
+   */
   void reserve(Map<String, Object> copy, long loan, long user) {
     if (db.exec(
             "UPDATE library_copies SET status='RESERVED',active_loan_id=?,updated_at=? WHERE id=?"
@@ -121,6 +145,9 @@ class CopyService {
         "#library");
   }
 
+  /**
+   * 锁定单册并确认其活动借阅关联正确，再更新状态及记录事件。
+   */
   void change(Map<String, Object> loan, String state, Long actor, String reason) {
     var copy =
         db.required("SELECT * FROM library_copies WHERE id=? FOR UPDATE", loan.get("copy_id"));
@@ -134,12 +161,18 @@ class CopyService {
     event(Api.num(copy, "id"), Api.num(loan, "id"), actor, Api.str(copy, "status"), state, reason);
   }
 
+  /**
+   * 更新单册到指定释放状态后清除活动借阅关联；历史无单册记录直接跳过。
+   */
   void release(Map<String, Object> loan, String state, Long actor, String reason) {
     if (loan.get("copy_id") == null) return;
     change(loan, state, actor, reason);
     db.exec("UPDATE library_copies SET active_loan_id=NULL WHERE id=?", loan.get("copy_id"));
   }
 
+  /**
+   * 将单册记录映射成包含条码、位置、状态和更新时间的响应。
+   */
   Map<String, Object> view(Map<String, Object> c) {
     return Api.map(
         "id",
@@ -160,6 +193,9 @@ class CopyService {
         OperationsSupport.iso(c.get("updated_at")));
   }
 
+  /**
+   * 检查馆藏管理权限，清理超时申请后分页搜索条码或书名。
+   */
   Object list(String q, int page, int size) {
     actors.staff("library.manage");
     expire();
@@ -185,6 +221,9 @@ class CopyService {
         p);
   }
 
+  /**
+   * 返回指定单册及按事件顺序排列的完整流转历史。
+   */
   Object history(long id) {
     actors.staff("library.manage");
     var c =
@@ -203,6 +242,10 @@ class CopyService {
     return Api.map("copy", view(c), "events", events);
   }
 
+  /**
+   * 按单册状态机处理上架、损坏、丢失、维修和位置调整。
+   * 先锁书目再锁单册；存在活动借阅或已退休时拒绝手动流转，维修完成须先进入待上架。
+   */
   Object state(long id, long actor, Map<String, Object> body) {
     String next = Api.text(body, "status", 32), reason = Api.text(body, "reason", 200);
     var snap = db.required("SELECT book_id FROM library_copies WHERE id=?", id);
@@ -211,6 +254,7 @@ class CopyService {
     String old = Api.str(c, "status");
     if (c.get("active_loan_id") != null || old.equals("RETIRED"))
       throw OperationsSupport.state("在借或预留单册需先办理归还或取消");
+    // 状态机显式列出允许的目标；待上架经过工作人员处理后才能重新 AVAILABLE。
     Set<String> allowed =
         switch (old) {
           case "AWAITING_SHELF" -> Set.of("AVAILABLE", "DAMAGED", "LOST", "MAINTENANCE");
@@ -238,6 +282,10 @@ class CopyService {
             id));
   }
 
+  /**
+   * 按条码办理取书或归还，并校验活动借阅、读者及书况。
+   * 归还后的单册根据书况进入待上架等状态；完成归还不等于直接恢复可借库存。
+   */
   Object scan(long actor, Map<String, Object> body) {
     String barcode = Api.text(body, "barcode", 64),
         action = Api.text(body, "action", 16),
@@ -265,6 +313,7 @@ class CopyService {
           reason,
           loan.get("id"));
       change(loan, "BORROWED", actor, reason);
+    // 归还先记录借阅结束及书况，再释放单册关联；默认进入 AWAITING_SHELF，等待检查上架。
     } else if (action.equals("return")) {
       if (!Set.of("borrowed", "returning").contains(loan.get("status")))
         throw OperationsSupport.state("该册不在借出状态");

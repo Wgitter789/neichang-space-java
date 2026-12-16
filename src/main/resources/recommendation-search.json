@@ -1,0 +1,22 @@
+{
+  "version": "catalog-search-v3",
+  "fields": {"title": 10, "tag": 8, "author": 7, "category": 4, "summary": 3},
+  "relations": {"direct": 1, "core": 0.7, "support": 0.25},
+  "minimumScore": 0.5,
+  "concepts": [
+    {"name":"计算机与技术","aliases":["计算机与技术","计算机","信息技术"],"category":true,"core":[],"support":[]},
+    {"name":"文学与小说","aliases":["文学与小说","文学","小说"],"category":true,"core":[],"support":[]},
+    {"name":"历史与文化","aliases":["历史与文化","历史","文化"],"category":true,"core":[],"support":[]},
+    {"name":"自然与科普","aliases":["自然与科普","自然","科普"],"category":true,"core":[],"support":[]},
+    {"name":"人文与心理","aliases":["人文与心理","人文","心理","心理学"],"category":true,"core":[],"support":[]},
+    {"name":"学习与成长","aliases":["学习与成长","学习方法","成长"],"category":true,"core":[],"support":[]},
+    {"name":"后端开发","aliases":["后端开发","后端","后端编程","服务端开发","服务端编程","服务端"],"category":false,"core":["Spring Boot","SpringBoot","Java Web","REST API","FastAPI","Node.js","Express","服务端接口"],"support":["数据库","MySQL","Redis","计算机网络","HTTP","Linux","Docker"]},
+    {"name":"前端开发","aliases":["前端开发","前端","浏览器端开发"],"category":false,"core":["Vue","React","CSS","HTML","界面开发"],"support":["JavaScript","TypeScript","HTTP"]},
+    {"name":"Java","aliases":["Java"],"category":false,"core":["Spring Boot","SpringBoot","Java Web"],"support":[]},
+    {"name":"Python","aliases":["Python"],"category":false,"core":["FastAPI","Django","Flask"],"support":[]},
+    {"name":"JavaScript","aliases":["JavaScript","JS"],"category":false,"core":["Node.js","Express"],"support":[]},
+    {"name":"数据库","aliases":["数据库","数据库开发"],"category":false,"core":["MySQL","PostgreSQL","SQL"],"support":["Redis"]},
+    {"name":"悬疑推理","aliases":["悬疑推理","悬疑","推理","侦探"],"category":false,"core":[],"support":[]},
+    {"name":"恐怖","aliases":["恐怖","惊悚"],"category":false,"core":[],"support":[]}
+  ]
+}

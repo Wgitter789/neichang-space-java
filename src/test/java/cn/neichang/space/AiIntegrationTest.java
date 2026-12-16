@@ -27,6 +27,15 @@ class AiIntegrationTest {
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
   @Autowired AnalyticsService analytics;
+  @Autowired RecommendationService recommendations;
+
+  @Test
+  void vocabularyIsAvailableThroughTheTransactionalServiceProxy() {
+    var hints = recommendations.searchHints();
+    assertFalse(hints.isEmpty());
+    assertTrue(hints.stream().anyMatch(hint -> "后端开发".equals(hint.get("name"))));
+    assertTrue(hints.stream().allMatch(hint -> hint.keySet().equals(Set.of("name", "aliases", "category"))));
+  }
 
   @Test
   void recommendationFeedbackAndResetUseRealDatabase() throws Exception {

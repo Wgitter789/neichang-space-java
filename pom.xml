@@ -9,10 +9,16 @@
   <groupId>cn.neichang</groupId>
   <artifactId>space</artifactId>
   <version>1.0.0</version>
+  <name>Libflow</name>
+  <description>图书借阅与学习空间管理平台</description>
   <properties>
     <java.version>21</java.version>
   </properties>
   <dependencies>
+    <dependency>
+      <groupId>redis.clients</groupId>
+      <artifactId>jedis</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc</artifactId>

@@ -5,6 +5,10 @@ import java.util.*;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+/**
+ * 图书候补与取书预留服务。
+ * 按队列编号顺序分配可借单册，再创建有限取书期限的借阅申请；定时任务同时推进已分配候补的状态。
+ */
 @Service
 class WaitlistService {
   final Store db;
@@ -19,6 +23,9 @@ class WaitlistService {
     this.clock = clock;
   }
 
+  /**
+   * 锁定书目并检查下架、本人有效借阅和可直接借阅条件，创建等待记录。
+   */
   Object join(long user, long book) {
     db.required("SELECT id FROM library_books WHERE id=? FOR UPDATE", book);
     var b = db.required("SELECT * FROM library_books WHERE id=?", book);
@@ -46,6 +53,9 @@ class WaitlistService {
     return Api.map("id", id, "status", "WAITING");
   }
 
+  /**
+   * 返回本人候补、当前队列位置和已分配申请的取书截止时间。
+   */
   Object list(long user) {
     var rows =
         db.list(
@@ -63,6 +73,10 @@ class WaitlistService {
     return rows;
   }
 
+  /**
+   * 在书目与候补锁保护下取消本人等待或已预留的候补。
+   * 已预留且尚未取书时同步取消申请并释放单册；借阅已办理后需转到借阅记录处理。
+   */
   Object cancel(long user, long id) {
     var snap = db.required("SELECT * FROM library_waitlist WHERE id=?", id);
     if (Api.num(snap, "user_id") != user) throw OperationsSupport.owner();
@@ -84,6 +98,10 @@ class WaitlistService {
     return Api.map("id", id, "status", "CANCELLED");
   }
 
+  /**
+   * 仅为队首候补分配可借单册，重新检查下架、同书借阅、逾期和三本额度。
+   * 符合条件时创建 48 小时取书申请并预留单册；不符合资格的候补转为 INELIGIBLE，避免阻塞后续队列。
+   */
   Object allocate(long user, long id) {
     var snap = db.required("SELECT * FROM library_waitlist WHERE id=?", id);
     long book = Api.num(snap, "book_id");
@@ -118,6 +136,7 @@ class WaitlistService {
           user, "waitlist.ineligible:" + id, "候补未能分配", "你已有同书借阅、已达借阅上限或存在逾期，请处理后重新加入。", "#service");
       return Map.of();
     }
+    // 在队首与借阅资格检查后才锁定空闲单册，确保分配遵守排队顺序。
     var copy = copies.available(book);
     if (copy == null) return Map.of();
     long loan =
@@ -145,6 +164,10 @@ class WaitlistService {
     return Api.map("loanId", loan);
   }
 
+  /**
+   * 定时释放过期取书申请、同步已分配候补终态，再顺序尝试等待队列。
+   * 每条分配使用用户事务包装；临时数据库异常保留待下轮处理。
+   */
   @Scheduled(fixedDelay = 15000, initialDelay = 45000)
   public void process() {
     copies.expire();

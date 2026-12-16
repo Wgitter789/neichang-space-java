@@ -26,8 +26,15 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+/**
+ * 设备库存、借用申请状态机与幂等创建服务。
+ * 修改设备或申请前获取相应行锁；创建请求记录指纹和响应，审核、领取、归还按允许的状态迁移执行。
+ */
 @Service
 class GearService {
+  /**
+   * 创建或幂等回放结果，同时保存 HTTP 状态与响应数据。
+   */
   record Created(int http, Object data) {}
 
   private final GearMapper store;
@@ -40,6 +47,9 @@ class GearService {
     this.clock = clock;
   }
 
+  /**
+   * 在只读快照中分页查询设备，并批量计算指定区间或时点的占用数量。
+   */
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public Page<EquipmentView> equipments(EquipmentQuery query, String start, String end) {
     Window window = window(start, end, false);
@@ -57,6 +67,9 @@ class GearService {
         query.paging());
   }
 
+  /**
+   * 检查管理角色，通过幂等包装创建设备；同名同型号冲突转换为业务错误。
+   */
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public Created addEquipment(Actor actor, String key, JsonNode body) {
     requireManager(actor);
@@ -86,6 +99,10 @@ class GearService {
         });
   }
 
+  /**
+   * 锁定设备后应用部分更新，校验报废不可逆及有效申请限制。
+   * 存在有效申请时禁止减库存或报废；空正文保留原信息，返回视图仍计算当前占用。
+   */
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public EquipmentView updateEquipment(Actor actor, long id, JsonNode input) {
     requireManager(actor);
@@ -109,6 +126,10 @@ class GearService {
     return (body.isEmpty() ? existing : updated).view(used(id, new Window(now, null)));
   }
 
+  /**
+   * 在幂等事务内校验借用数量、时间窗口、设备状态及剩余容量，创建待审核申请。
+   * 设备行锁覆盖库存查询和新增申请，避免多个并发申请同时消费同一份剩余数量。
+   */
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public Created addBorrow(Actor actor, String key, JsonNode body) {
     return idempotent(
@@ -153,6 +174,9 @@ class GearService {
         });
   }
 
+  /**
+   * 在一致的只读快照中分页查询申请，并用统一当前时间计算响应视图。
+   */
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public Page<BorrowView> borrows(BorrowQuery query) {
     var now = now();
@@ -162,12 +186,19 @@ class GearService {
         query.paging());
   }
 
+  /**
+   * 读取申请后校验本人或管理角色可见性，返回借用详情。
+   */
   public BorrowView detail(Actor actor, long id) {
     var entry = borrow(id);
     owner(actor, entry.userId());
     return entry.view(now());
   }
 
+  /**
+   * 按取消、审核、领取和归还动作驱动设备借用状态机。
+   * 先锁设备再锁申请；审核不得处理自己的申请，各目标状态只接受指定前置状态，失败不更新记录。
+   */
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public BorrowView action(Actor actor, long id, String action, JsonNode input) {
     if (!action.equals("cancel")) requireManager(actor);
@@ -192,6 +223,7 @@ class GearService {
     if (current == null) throw RESOURCE_NOT_FOUND.fail();
     if (next == State.CANCELLED) owner(actor, current.userId());
     if (reviewing && current.userId() == actor.id()) throw SELF_APPROVAL_FORBIDDEN.fail();
+    // 状态机使用目标状态反查允许的当前状态；不能跳过审核直接领取，也不能重复归还。
     boolean allowed =
         switch (next) {
           case CANCELLED -> current.state() == State.PENDING || current.state() == State.APPROVED;
@@ -206,6 +238,10 @@ class GearService {
     return borrow(id).view(now);
   }
 
+  /**
+   * 将创建请求的路径与规范化 JSON 计算为指纹，并锁定用户的幂等键记录。
+   * 有效期内相同指纹回放 HTTP 200 缓存，不同指纹报冲突；首次执行保存 24 小时响应并返回 HTTP 201。
+   */
   private Created idempotent(
       Actor actor, String key, String scope, JsonNode input, Supplier<Object> create) {
     if (key == null || key.isBlank()) throw IDEMPOTENCY_KEY_REQUIRED.fail();
@@ -220,10 +256,12 @@ class GearService {
           HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(request));
       store.ensureIdempotency(actor.id(), keyBytes, fingerprint);
       var existing = store.lockIdempotency(actor.id(), keyBytes);
+      // 有效幂等记录必须核对请求指纹；相同请求返回缓存结果，不再次扣减可用数量。
       if (existing.expiresAt() != null && existing.expiresAt().isAfter(now())) {
         if (!fingerprint.equals(existing.fingerprint())) throw IDEMPOTENCY_KEY_CONFLICT.fail();
         return new Created(200, mapper.readTree(existing.responseJson()));
       }
+      // 创建动作与结果缓存处于外层同一事务，异常回滚时两者一起撤销。
       Object data = create.get();
       store.saveIdempotency(
           actor.id(), keyBytes, fingerprint, mapper.writeValueAsString(data), now().plusHours(24));
@@ -233,6 +271,9 @@ class GearService {
     }
   }
 
+  /**
+   * 递归排序对象字段且保留数组顺序，生成稳定的请求正文表示。
+   */
   private JsonNode canonical(JsonNode node) {
     if (node.isObject()) {
       var sorted = new TreeMap<String, JsonNode>();
@@ -247,24 +288,37 @@ class GearService {
     return node;
   }
 
+  /**
+   * 查询并锁定设备，记录不存在时返回资源未找到错误。
+   */
   private Equipment equipment(long id) {
     var item = store.lockEquipment(id);
     if (item == null) throw RESOURCE_NOT_FOUND.fail();
     return item;
   }
 
+  /**
+   * 查询借用详情，记录不存在时返回资源未找到错误。
+   */
   private Borrow borrow(long id) {
     var item = store.borrow(id);
     if (item == null) throw RESOURCE_NOT_FOUND.fail();
     return item;
   }
 
+  /**
+   * 汇总指定设备在查询窗口或时点的有效申请占用数量。
+   */
   private long used(long id, Window window) {
     return store.occupancy(List.of(id), window.start(), window.end()).stream()
         .mapToLong(Usage::used)
         .sum();
   }
 
+  /**
+   * 解析带时区的起止时间并校验区间；无起止参数表示查询当前时点。
+   * 创建借用时允许起点最多早于当前五分钟，单次区间最长七天；查询与创建的附加约束分别处理。
+   */
   private Window window(String rawStart, String rawEnd, boolean booking) {
     if (rawStart == null && rawEnd == null) return new Window(now(), null);
     if (rawStart == null || rawEnd == null) throw INVALID_TIME_RANGE.fail();
@@ -276,6 +330,9 @@ class GearService {
     return new Window(start, end);
   }
 
+  /**
+   * 根据创建或部分更新模式构造设备草稿，逐字段应用校验与回退值。
+   */
   private Equipment equipmentDraft(Equipment existing, JsonNode body, LocalDateTime now) {
     boolean create = existing == null;
     Status status =
@@ -320,23 +377,38 @@ class GearService {
         now);
   }
 
+  /**
+   * 已提供字段或必填字段使用解析器，其余部分更新字段保留原值。
+   */
   private static <T> T field(
       JsonNode body, String name, T fallback, Function<JsonNode, T> parse, boolean required) {
     return body.has(name) || required ? parse.apply(body.get(name)) : fallback;
   }
 
+  /**
+   * 学生只能访问本人的申请，管理角色允许查看管理范围内记录。
+   */
   private static void owner(Actor actor, long userId) {
     if (!actor.manager() && actor.id() != userId) throw NOT_OWNER.fail();
   }
 
+  /**
+   * 要求设备管理员或系统管理员角色。
+   */
   static void requireManager(Actor actor) {
     if (!actor.manager()) throw FORBIDDEN.fail();
   }
 
+  /**
+   * 将列表、总数和规范化分页参数包装为契约分页响应。
+   */
   private static <T> Page<T> page(List<T> list, long total, PageArgs args) {
     return new Page<>(list, total, args.page(), args.size());
   }
 
+  /**
+   * 从统一 Clock 获取 UTC 时间并截断到微秒，与数据库时间精度对齐。
+   */
   private LocalDateTime now() {
     return LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
   }

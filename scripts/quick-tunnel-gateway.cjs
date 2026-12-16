@@ -1,10 +1,13 @@
 const http = require('node:http');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const { createHash, createHmac, timingSafeEqual } = require('node:crypto');
 
 const [, , gatewayPort, appPort] = process.argv;
 const password = process.env.NEICHANG_TUNNEL_PASSWORD;
 const accessPath = '/__tunnel/access';
 const cookieName = '__Host-neichang_tunnel';
+const logo = readFileSync(join(__dirname, '../frontend/public/brand/libflow.svg'));
 if (!password || password.length < 24) throw new Error('Missing tunnel access password');
 const session = createHmac('sha256', password).update(cookieName).digest('hex');
 const rememberLocation = "if (!document.getElementById('next').value) document.getElementById('next').value = location.pathname + location.search + location.hash;";
@@ -29,15 +32,17 @@ function deny(response, status = 401, next = '') {
   response.writeHead(status, {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store',
-    'Content-Security-Policy': `default-src 'none'; script-src 'sha256-${scriptHash}'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
+    'Content-Security-Policy': `default-src 'none'; img-src 'self'; script-src 'sha256-${scriptHash}'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
     'Referrer-Policy': 'no-referrer',
   });
   response.end(`<!doctype html><html lang="zh-CN"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>内厂学习空间 · 外网访问</title>
+    <title>Libflow · 外网访问</title>
+    <link rel="icon" type="image/svg+xml" href="/__tunnel/brand.svg">
     <style>body{font:1rem system-ui,sans-serif;margin:4rem auto;padding:0 1rem;max-width:26rem}
-    label,input,button{display:block;margin:.75rem 0;font:inherit}input,button{padding:.5rem}</style>
-    <h1>内厂学习空间</h1><form method="post" action="${accessPath}">
+    label,input,button{display:block;margin:.75rem 0;font:inherit}input,button{padding:.5rem}.brand-logo{display:block;width:224px;height:180px;max-width:100%;margin:0 auto 1.5rem}</style>
+    <img class="brand-logo" src="/__tunnel/brand.svg#full" alt="Libflow" width="224" height="180">
+    <h1>Libflow</h1><form method="post" action="${accessPath}">
     ${status === 403 ? '<p>访问口令有误，请重试。</p>' : ''}
     <input id="next" name="next" type="hidden" value="${nextValue}">
     <label for="password">外网访问口令</label>
@@ -84,6 +89,12 @@ function endToEndHeaders(incoming) {
 
 const server = http.createServer((request, response) => {
   request.on('error', () => response.destroy());
+  if ((request.method === 'GET' || request.method === 'HEAD') && request.url === '/__tunnel/brand.svg') {
+    response.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Content-Length': logo.length,
+      'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
+    response.end(request.method === 'HEAD' ? undefined : logo);
+    return;
+  }
   if (request.method === 'POST' && request.url === accessPath) {
     access(request, response);
     return;

@@ -7,7 +7,10 @@ const quote = value => typeof value === 'number' ? String(value) : "'" + String(
 const prefix = data.batch + ':';
 const keys = [...data.books, ...data.posts].map(item => item.key);
 if (new Set(keys).size !== keys.length) throw new Error('Duplicate example key');
-for (const book of data.books) if (!categories.books.some(c=>c.label===book.category) || !book.location || !Number.isInteger(book.total) || book.total<1) throw new Error('Invalid example book');
+for (const book of data.books) {
+  if (!categories.books.some(c=>c.label===book.category) || !book.location || !Number.isInteger(book.total) || book.total<1 || book.total>10000) throw new Error('Invalid example book');
+  if (!Array.isArray(book.tags) || book.tags.length>15 || book.tags.some(tag=>typeof tag!=='string'||!tag.trim()||[...tag].length>40)) throw new Error('Invalid example tags');
+}
 for (const post of data.posts) if (!categories.forum.some(c=>c.code===post.category)) throw new Error('Invalid example post');
 let sql = `START TRANSACTION;\nSET @now=FLOOR(UNIX_TIMESTAMP(CURRENT_TIMESTAMP(3))*1000);\nINSERT IGNORE INTO demo_content_batches VALUES(${quote(data.batch)},@now);\nSELECT batch_key FROM demo_content_batches WHERE batch_key=${quote(data.batch)} FOR UPDATE;\n`;
 function insert(key, kind, statement) {
@@ -18,7 +21,15 @@ if (action==='seed') {
   // An unloggable local system author, never an existing user or privileged account.
   insert('author','user',"INSERT INTO users(account,name,password,role) SELECT 'demo-library-system','系统示例','!disabled:demo-content','member'");
   sql += `SET @author=(SELECT entity_id FROM demo_content WHERE seed_key=${quote(prefix+'author')});\n`;
-  for (const b of data.books) insert('book-'+b.key,'book',`INSERT INTO library_books(title,author,isbn,category,location,summary,total,created_at,updated_at) SELECT ${[b.title,b.author,'',b.category,b.location,'演示馆藏：位置与库存用于体验，未指定具体版本。\n'+b.summary,b.total].map(quote).join(',')},@now,@now`);
+  for (const b of data.books) {
+    insert('book-'+b.key,'book',`INSERT INTO library_books(title,author,isbn,category,location,summary,total,created_at,updated_at) SELECT ${[b.title,b.author,'',b.category,b.location,'演示馆藏：位置与库存用于体验，未指定具体版本。\n'+b.summary,b.total].map(quote).join(',')},@now,@now`);
+    // V6/V9 inventory and tags are created only for the book inserted above.
+    // Re-running Seed leaves all existing books, copies and staff edits intact.
+    const numbers=Array.from({length:b.total},(_,i)=>`SELECT ${i+1} AS num`).join(' UNION ALL ');
+    sql += `INSERT INTO library_copies(book_id,barcode,location,status,created_at,updated_at) SELECT @example_id,CONCAT('NCB-EX-',@example_id,'-',n.num),${quote(b.location)},'AVAILABLE',@now,@now FROM (${numbers}) n WHERE @example_id IS NOT NULL;\n`;
+    sql += `INSERT INTO copy_events(copy_id,loan_id,actor_id,from_status,to_status,reason,created_at) SELECT id,NULL,NULL,NULL,'AVAILABLE','新增模拟馆藏单册',@now FROM library_copies WHERE book_id=@example_id;\n`;
+    for (const tag of new Set([b.category,...b.tags])) sql += `INSERT INTO book_tags(book_id,tag) SELECT @example_id,${quote(tag)} WHERE @example_id IS NOT NULL;\n`;
+  }
   for (const p of data.posts) insert('post-'+p.key,'post',`INSERT INTO forum_posts(author_id,category,title,body,created_at,pinned) SELECT @author,${[p.category,p.title,p.body].map(quote).join(',')},@now,0`);
 } else {
   sql += `UPDATE library_books b JOIN demo_content d ON d.entity_id=b.id AND d.kind='book' SET b.archived=1,b.updated_at=@now WHERE d.seed_key LIKE ${quote(prefix+'%')} AND d.retired_at IS NULL;\n`;

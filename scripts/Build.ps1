@@ -2,6 +2,7 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Push-Location $projectRoot
 try {
+    & (Join-Path $PSScriptRoot 'Test-PowerShell.ps1')
     $jarPath = Join-Path $projectRoot 'target/space-1.0.0.jar'
     if (Test-Path -LiteralPath $jarPath) {
         try {

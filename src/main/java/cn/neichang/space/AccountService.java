@@ -7,6 +7,10 @@ import org.springframework.http.*;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * 个人资料与头像存储服务。
+ * 通过 Actors 获取当前用户；资料更新在事务中完成，头像以二进制保存并维护版本标识。
+ */
 @org.springframework.stereotype.Service
 class AccountService {
   final Store db;
@@ -17,10 +21,17 @@ class AccountService {
     this.actors = actors;
   }
 
+  /**
+   * 返回当前登录用户的公开资料视图。
+   */
   Object profile() {
     return Api.ok(actors.view(actors.current()));
   }
 
+  /**
+   * 在事务中更新姓名，并按字段是否出现决定保留、删除或替换头像。
+   * PNG/JPEG 通过解码检查尺寸，WebP 通过文件头检查；保存后更新头像版本，供页面生成新的访问地址。
+   */
   @Transactional
   Object save(Map<String, Object> body) throws IOException {
     long id = actors.id();
@@ -61,6 +72,10 @@ class AccountService {
     return Api.ok(actors.view(db.required("SELECT * FROM users WHERE id=?", id)));
   }
 
+  /**
+   * 在登录校验后读取指定用户的头像二进制。
+   * 响应明确标注媒体类型，并使用私有、禁止存储的缓存策略与 nosniff 头。
+   */
   ResponseEntity<byte[]> avatar(long id) {
     actors.current();
     var row = db.required("SELECT mime,image FROM user_avatars WHERE user_id=?", id);

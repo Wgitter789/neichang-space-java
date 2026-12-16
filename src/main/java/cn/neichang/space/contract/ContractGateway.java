@@ -15,6 +15,10 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
+/**
+ * 独立设备借用契约的认证与演示初始化入口。
+ * 使用 contract_* 数据表和带 equipment 域声明的 JWT，与学习空间用户会话保持各自的身份语义。
+ */
 @Service
 public class ContractGateway implements ApplicationRunner {
   final GearMapper store;
@@ -41,6 +45,10 @@ public class ContractGateway implements ApplicationRunner {
     this.demo = demo;
   }
 
+  /**
+   * 校验设备契约账号密码后签发两小时 JWT。
+   * 令牌的 subject 使用 equipment 前缀，并携带设备域及角色声明；失败按设备契约的统一错误格式返回。
+   */
   public ResponseEntity<?> login(Map<String, Object> values) {
     try {
       var body = json.valueToTree(values);
@@ -69,6 +77,9 @@ public class ContractGateway implements ApplicationRunner {
     }
   }
 
+  /**
+   * 将密码的 SHA-256 结果编码为 Base64，作为设备契约 bcrypt 的输入。
+   */
   static String input(String value) {
     try {
       return Base64.getEncoder()
@@ -79,6 +90,9 @@ public class ContractGateway implements ApplicationRunner {
     }
   }
 
+  /**
+   * 仅在演示模式下按现有插入策略初始化契约账号与示例设备。
+   */
   public void run(ApplicationArguments args) {
     if (!demo) return;
     for (var u :

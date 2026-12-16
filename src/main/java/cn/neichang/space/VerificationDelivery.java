@@ -15,6 +15,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import tools.jackson.databind.ObjectMapper;
 
+/**
+ * 验证码发送渠道适配。
+ * 根据配置选择 SMTP 或 Webhook，并提供渠道可用性判断；验证码生成和消费由 AuthService 负责。
+ */
 @Component
 class VerificationDelivery {
   private final Environment environment;
@@ -34,14 +38,24 @@ class VerificationDelivery {
             : null;
   }
 
+  /**
+   * 按演示开关及已配置渠道生成可用的验证码渠道列表。
+   */
   List<String> channels(boolean demo) {
     return List.of("email", "sms").stream().filter(channel -> demo || configured(channel)).toList();
   }
 
+  /**
+   * 检查指定渠道是否具备当前发送实现所需的配置。
+   */
   boolean configured(String channel) {
     return webhook(channel) != null || (channel.equals("email") && smtp != null);
   }
 
+  /**
+   * 根据渠道与现有配置通过 SMTP 或 Webhook 发送验证码。
+   * 仅负责传输；挑战有效期、限流和失败后删除挑战由认证服务负责。
+   */
   void send(String channel, String recipient, String code, String purpose, long expiresInMinutes)
       throws IOException, InterruptedException {
     URI webhook = webhook(channel);
@@ -78,12 +92,15 @@ class VerificationDelivery {
     var message = new SimpleMailMessage();
     message.setFrom(from);
     message.setTo(recipient);
-    message.setSubject("内厂学习空间" + action + "验证码");
+    message.setSubject("Libflow" + action + "验证码");
     message.setText(
         "你的" + action + "验证码为 " + code + "。请在 " + expiresInMinutes + " 分钟内使用。若你没有发起此操作，请忽略此邮件。");
     smtp.send(message);
   }
 
+  /**
+   * 从配置读取指定渠道的 Webhook 地址并校验地址要求。
+   */
   private URI webhook(String channel) {
     String value =
         environment.getProperty(

@@ -5,6 +5,10 @@ import java.util.*;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+/**
+ * 座位与研讨间的自动预约候补队列。
+ * 用户需明确同意自动预约；后台按队列顺序复查资源、时间和用户资格，满足条件后复用预约服务。
+ */
 @Service
 class SpaceWaitlistService {
   final Store db;
@@ -29,6 +33,10 @@ class SpaceWaitlistService {
     this.clock = clock;
   }
 
+  /**
+   * 要求用户同意自动预约，并校验同日分钟精度、容量、开放规则和已有预约。
+   * 锁定资源后只为当前已被占用的区间创建候补；可直接预约的时段无需进入队列。
+   */
   Object join(long user, Map<String, Object> body) {
     if (!Boolean.TRUE.equals(body.get("autoReserve"))) throw Api.fail(400, "请明确同意空位出现后自动预约");
     String resource = Api.text(body, "resourceId", 64);
@@ -82,6 +90,9 @@ class SpaceWaitlistService {
     return Api.map("id", id, "status", "WAITING");
   }
 
+  /**
+   * 返回用户最近的空间候补记录并转换接口字段和时间格式。
+   */
   Object list(long user) {
     var rows =
         db.list("SELECT * FROM space_waitlist WHERE user_id=? ORDER BY id DESC LIMIT 100", user);
@@ -95,6 +106,9 @@ class SpaceWaitlistService {
     return rows;
   }
 
+  /**
+   * 校验记录归属并锁定资源，仅允许取消仍在 WAITING 状态的候补。
+   */
   Object cancel(long user, long id) {
     var row = db.required("SELECT * FROM space_waitlist WHERE id=?", id);
     if (Api.num(row, "user_id") != user) throw OperationsSupport.owner();
@@ -108,6 +122,10 @@ class SpaceWaitlistService {
     return Api.map("id", id, "status", "CANCELLED");
   }
 
+  /**
+   * 锁定资源与候补，复查时限、开放状态、个人冲突和队列优先权。
+   * 只有没有更早重叠候补且资源空闲时，才用稳定请求键调用预约服务并关联新预约；失去资格的候补写入终态与原因。
+   */
   Object allocate(long user, long id) {
     var snap = db.required("SELECT * FROM space_waitlist WHERE id=?", id);
     String resource = Api.str(snap, "resource_id");
@@ -158,6 +176,7 @@ class SpaceWaitlistService {
             b,
             a)
         > 0) return Map.of();
+    // 复用普通预约服务，并用候补编号构造稳定请求键，避免重试分配生成重复预约。
     var result =
         (Map<?, ?>)
             bookings.reserve(
@@ -191,6 +210,9 @@ class SpaceWaitlistService {
     return result;
   }
 
+  /**
+   * 写入候补终态和原因，并发送一条候补结束通知。
+   */
   void finish(long user, long id, String status, String reason) {
     db.exec(
         "UPDATE space_waitlist SET status=?,reason=?,updated_at=? WHERE id=?",
@@ -201,6 +223,10 @@ class SpaceWaitlistService {
     ops.notify(user, "space.wait.ended:" + id, "预约候补已结束", reason, "#service");
   }
 
+  /**
+   * 定时按队列编号扫描等待记录，逐条通过事务包装尝试分配。
+   * 临时数据库访问异常仅推迟该条处理，下轮继续尝试。
+   */
   @Scheduled(fixedDelay = 15000, initialDelay = 45000)
   public void process() {
     for (var row :

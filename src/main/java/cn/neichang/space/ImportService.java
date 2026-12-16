@@ -4,6 +4,10 @@ import java.time.Clock;
 import java.util.*;
 import org.springframework.stereotype.Service;
 
+/**
+ * 批量馆藏导入的校验、预览与提交。
+ * 每行新建一个书目并创建相应单册，不自动合并同名书目；提交方法由上层事务包装调用。
+ */
 @Service
 class ImportService {
   final Store db;
@@ -16,6 +20,10 @@ class ImportService {
     this.clock = clock;
   }
 
+  /**
+   * 逐行校验导入对象、文本字段和数量，并在错误中保留表格行号。
+   * 一次允许 1–500 行、单行 1–1000 册、合计最多 5000 册；返回规范化后的新列表。
+   */
   List<Map<String, Object>> rows(Map<String, Object> body) {
     if (!(body.get("rows") instanceof List<?> input) || input.isEmpty() || input.size() > 500)
       throw Api.fail(400, "每次导入1–500行");
@@ -46,6 +54,9 @@ class ImportService {
     return rows;
   }
 
+  /**
+   * 返回规范化内容、书目数和单册总数，说明每行新建书目的规则。
+   */
   Object preview(Map<String, Object> body) {
     var r = rows(body);
     return Api.map(
@@ -59,6 +70,10 @@ class ImportService {
         "每行新建一个书目及其单册，不自动合并同名书目");
   }
 
+  /**
+   * 在调用方事务内逐行创建书目、同步实体单册并写入导入审计。
+   * 再次执行行校验，避免预览之后使用未经验证的提交内容。
+   */
   Object commit(long actor, Map<String, Object> body) {
     var rows = rows(body);
     List<Long> ids = new ArrayList<>();

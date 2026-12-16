@@ -5,6 +5,10 @@ import java.util.*;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * 馆藏书目与借阅记录的业务服务。
+ * 管理书目检索、借阅资格、取书期限及借还操作；具体单册分配和状态变更交给 CopyService。
+ */
 @org.springframework.stereotype.Service
 class LibraryService {
   static final String ACTIVE = "('requested','borrowed','returning')";
@@ -22,15 +26,24 @@ class LibraryService {
     this.copies = copies;
   }
 
+  /**
+   * 委托单册服务清理超过取书期限的借阅预留。
+   */
   void expire() {
     copies.expire();
   }
 
+  /**
+   * 统计指定书目仍占用借阅额度的有效借阅记录。
+   */
   long held(long id) {
     return db.count(
         "SELECT COUNT(*) FROM library_loans WHERE book_id=? AND status IN " + ACTIVE, id);
   }
 
+  /**
+   * 读取书目信息并组合当前库存、借阅及展示所需的附加字段。
+   */
   Map<String, Object> book(long id) {
     var row =
         db.required(
@@ -50,6 +63,9 @@ class LibraryService {
     return row;
   }
 
+  /**
+   * 清理超时预留后，根据关键词、分类及请求参数检索馆藏。
+   */
   Object books(String q, String category, jakarta.servlet.http.HttpServletRequest req) {
     boolean staff = req.getRequestURI().contains("/admin/");
     if (staff) actors.staff("library.manage");
@@ -86,6 +102,9 @@ class LibraryService {
                 48)));
   }
 
+  /**
+   * 返回指定书目详情，并按当前请求补充借阅相关信息。
+   */
   Object detail(long id, jakarta.servlet.http.HttpServletRequest req) {
     var user =
         req.getRequestURI().contains("/admin/") ? actors.staff("library.manage") : actors.current();
@@ -96,6 +115,10 @@ class LibraryService {
     return Api.ok(row);
   }
 
+  /**
+   * 校验管理权限和书目字段后新建或更新书目，同步实体单册。
+   * 书目总量的变更与单册数量调整在现有事务范围内完成。
+   */
   Object save(Long id, Map<String, Object> body) {
     long actor = Api.num(actors.staff("library.manage"), "id");
     String title = Api.text(body, "title", 120),
@@ -156,6 +179,9 @@ class LibraryService {
     return id == null ? Api.created(book(result)) : Api.ok(book(result));
   }
 
+  /**
+   * 根据当前书目状态与有效借阅处理下架或恢复，保留管理操作原因。
+   */
   Object archive(long id, String action, Map<String, Object> body) {
     long actor = Api.num(actors.staff("library.manage"), "id");
     String reason = Api.text(body, "reason", 200);
@@ -174,6 +200,10 @@ class LibraryService {
     return Api.ok(Api.map("ok", true));
   }
 
+  /**
+   * 检查当前用户借阅资格、候补顺序及可借单册后创建取书申请。
+   * 用户及书目相关锁用于串行化额度和库存检查；分配结果同时绑定具体单册。
+   */
   Object borrow(long id) {
     long user = actors.id();
     long loan =
@@ -193,6 +223,7 @@ class LibraryService {
               var existing =
                   db.list(
                       "SELECT * FROM library_loans WHERE user_id=? AND status IN " + ACTIVE, user);
+              // 借阅额度同时包含申请、已借出和归还处理中记录，避免仅统计已借出导致超额申请。
               if (existing.size() >= 3) throw Api.fail(409, "每人最多同时申请或借阅3本");
               if (existing.stream().anyMatch(x -> Api.num(x, "book_id") == id))
                 throw Api.fail(409, "请勿重复申请同一本书");
@@ -220,6 +251,9 @@ class LibraryService {
     return Api.created(Api.map("id", loan, "message", "申请已提交，请在48小时内到馆取书"));
   }
 
+  /**
+   * 按当前用户和管理权限返回可见的借阅记录。
+   */
   Object loans(jakarta.servlet.http.HttpServletRequest req) {
     boolean staff = req.getRequestURI().contains("/admin/");
     long user = Api.num(staff ? actors.staff("library.manage") : actors.current(), "id");
@@ -284,6 +318,10 @@ class LibraryService {
             .toList());
   }
 
+  /**
+   * 根据操作类型处理取消、取书、续借及归还等借阅流转。
+   * 在现有事务中重新读取并锁定相关记录，校验归属、工作人员权限和当前状态，再同步单册及审计或通知。
+   */
   Object action(
       long id,
       String action,
@@ -301,6 +339,7 @@ class LibraryService {
           var loan = db.required("SELECT * FROM library_loans WHERE id=? FOR UPDATE", id);
           String status = Api.str(loan, "status");
           if (!staff && Api.num(loan, "user_id") != user) throw Api.fail(404, "借阅记录不存在");
+          // 管理端办理实际交接；读者端只允许本人取消申请、申请归还或在限制内续借。
           if (staff) {
             String reason = Api.text(body, "reason", 200);
             if (action.equals("approve") && status.equals("requested")) {
@@ -331,7 +370,7 @@ class LibraryService {
             if (action.equals("cancel") && status.equals("requested"))
               db.exec("UPDATE library_loans SET status='cancelled' WHERE id=?", id);
             else if (action.equals("request-return") && status.equals("borrowed"))
-              db.exec("UPDATE library_loans SET status='returning' WHERE id=?", id);
+              db.exec("UPDATE library_loans SET status='returning',return_requested_at=? WHERE id=?", clock.millis(), id);
             else if (action.equals("renew")
                 && status.equals("borrowed")
                 && Api.num(loan, "renewals") == 0

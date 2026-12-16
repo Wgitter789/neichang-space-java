@@ -8,6 +8,10 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
+/**
+ * 启动时同步空间资源与演示账号的初始化组件。
+ * 从资源目录写入数据库，并按演示模式及现有配置处理演示账号。
+ */
 @Component
 class Bootstrap implements ApplicationRunner {
   final Store db;
@@ -22,6 +26,10 @@ class Bootstrap implements ApplicationRunner {
     this.demo = demo;
   }
 
+  /**
+   * 在应用启动后将资源目录同步到数据库，并按当前演示配置处理演示账号。
+   * 资源使用 INSERT IGNORE 补齐；仅在演示模式且用户表为空时，按已设置的演示密码创建相应账号。
+   */
   public void run(ApplicationArguments args) {
     for (var resource : catalog.resources)
       db.exec(

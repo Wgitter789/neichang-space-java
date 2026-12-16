@@ -1,6 +1,15 @@
 services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
   mysql:
     image: mysql:8.0
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_as_cs"]
     environment:
       MYSQL_DATABASE: neichang_space_java
       MYSQL_USER: neichang_java
@@ -17,6 +26,7 @@ services:
     build: .
     ports: ["127.0.0.1:8080:8080"]
     environment:
+      APP_REDIS_URL: redis://redis:6379/0
       DB_URL: jdbc:mysql://mysql:3306/neichang_space_java?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
       DB_USER: neichang_java
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
@@ -25,6 +35,8 @@ services:
       AI_SERVICE_URL: http://ai:8091
       DEMO_MODE: "true"
     depends_on:
+      redis:
+        condition: service_healthy
       mysql:
         condition: service_healthy
   ai:

@@ -126,15 +126,17 @@ function endSession(notice) {
   $('auth-title').focus();
 }
 function renderNavigation() {
+  if(state.page==='manor-admin'&&state.user&&state.user.role!=='admin'){state.page='manor';location.hash='manor';}
+  document.body.classList.toggle('island-page',!!state.user&&state.page==='manor');
   window.dispatchEvent(new CustomEvent('space:session',{detail:{page:state.page,user:state.user}}));
   const signedIn = Boolean(state.user);
   document.body.classList.toggle('signed-in', signedIn);
   $('topbar').hidden = !signedIn;
   shell.close();
   shell.sync();
-  const titles = { home: '首页', seats: '自习选座', rooms: '预约研讨间', mine: '我的预约', forum: '图书馆论坛', admin: '值班管理', library: '馆藏与借阅', scan: '座位签到', operations:'通知与待办',calendar:'开放日历',circulation:'馆藏运营',service:'候补与工单',reports:'运营报告' };
+  const titles = { home: '首页', seats: '自习选座', rooms: '预约研讨间', mine: '我的预约', forum: '图书馆论坛', admin: '值班管理', library: '馆藏与借阅', scan: '座位签到', operations:'通知与待办',calendar:'开放日历',circulation:'馆藏运营',service:'候补与工单',reports:'运营报告',manor:'Lib庄园','manor-admin':'庄园管理' };
   $('breadcrumb').textContent = state.bookId && state.page === 'library' ? '图书详情' : titles[state.page];
-  document.title = (signedIn ? titles[state.page] : '欢迎回来') + ' · 内厂学习空间';
+  document.title = (signedIn ? titles[state.page] : '欢迎回来') + ' · Libflow';
   const isWorkspace = state.page === 'seats' || state.page === 'rooms';
   $('workspace').hidden = !signedIn || !isWorkspace;
   $('records').hidden = !signedIn || (state.page !== 'mine' && state.page !== 'admin');
@@ -143,7 +145,7 @@ function renderNavigation() {
   $('library').hidden = !signedIn || state.page !== 'library';
   $('scan').hidden = !signedIn || state.page !== 'scan';
   $('main-nav').hidden = !signedIn;
-  $('workspace-footer').hidden = !signedIn;
+  $('workspace-footer').hidden = !signedIn || state.page === 'manor';
   $('account').hidden = !signedIn;
   $('account').innerHTML = signedIn ? avatarMarkup(state.user,escape) + '<span class="account-copy">' + escape(state.user.name) + '<small>' + (state.user.role === 'admin' ? '值班管理员' : '读者账户') + '</small></span>' : '';
   document.querySelector('[data-page="admin"]').hidden = !(state.user?.role==='admin'||state.user?.permissions?.includes('space.manage'));
@@ -191,7 +193,7 @@ function route() {
   state.bookId = book ? Number(book[1]) : undefined;
   state.catalogQuery = target === 'library' ? new URLSearchParams(search).get('q') : null;
   state.catalogTab = target === 'library/loans' ? 'loans' : (target === 'library/catalog' || state.catalogQuery !== null ? 'catalog' : undefined);
-  const page = discussion ? 'forum' : book || state.catalogTab ? 'library' : ['home','seats', 'rooms', 'mine', 'admin', 'forum', 'library','operations','calendar','circulation','service','reports'].includes(target) ? target : 'home';
+  const page = discussion ? 'forum' : book || state.catalogTab ? 'library' : ['home','seats', 'rooms', 'mine', 'admin', 'forum', 'library','operations','calendar','circulation','service','reports','manor','manor-admin'].includes(target) ? target : 'home';
   const changed = state.page !== page;
   if (state.page !== page) message($('booking-message'), '');
   state.page = page;
@@ -335,7 +337,7 @@ function renderAuth(mode = 'login') {
   let challenge;
   message($('auth-context'), loginMode ? (state.page === 'scan' ? '登录后继续座位签到。' : '登录后使用图书馆预约和论坛。') : register ? '验证邮箱后即可创建账号。' : '验证已绑定的联系方式，安全重设密码。');
   $('auth-title').textContent = loginMode ? '欢迎回来' : register ? '创建你的账号' : '找回密码';
-  document.title = action + ' · 内厂学习空间';
+  document.title = action + ' · Libflow';
   $('auth-content').innerHTML = '<form id="auth-form" aria-describedby="auth-error">' +
     (loginMode ? '<label>' + (state.demo ? '邮箱、手机号或体验账号' : '邮箱或手机号') + '<input name="account" autocomplete="username" required></label>' :
       '<label>' + channelLabel + '<input id="auth-contact" name="contact" ' + (register ? 'type="email" autocomplete="email"' : 'autocomplete="username"') + ' maxlength="254" required></label>' +

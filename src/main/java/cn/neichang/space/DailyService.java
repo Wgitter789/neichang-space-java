@@ -5,6 +5,10 @@ import java.util.*;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+/**
+ * 日常预约维护、通知、工作人员授权与提醒。
+ * 改约先校验目标资源再更新原记录；涉及行锁的方法由调用方的事务包装提供事务边界。
+ */
 @Service
 class DailyService {
   final Store db;
@@ -32,11 +36,16 @@ class DailyService {
     this.clock = clock;
   }
 
+  /**
+   * 校验目标时间和位置后原地更新预约，并保留改约历史。
+   * 旧、新资源编号排序后加锁，降低相反方向改约的锁顺序冲突；任何校验失败都发生在更新原预约之前。
+   */
   Object reschedule(long user, String id, Map<String, Object> body) {
     var snapshot = db.required("SELECT * FROM bookings WHERE id=?", id);
     if (Api.num(snapshot, "user_id") != user) throw OperationsSupport.owner();
     String target = Api.text(body, "resourceId", 64);
     var resource = catalog.resource(target);
+    // 旧、新资源按编号统一顺序加锁，避免两个相反方向的改约请求分别先占住各自旧资源。
     for (String key : new TreeSet<>(List.of(Api.str(snapshot, "resource_id"), target)))
       db.required("SELECT id FROM resources WHERE id=? FOR UPDATE", key);
     var old = db.required("SELECT * FROM bookings WHERE id=? FOR UPDATE", id);
@@ -77,6 +86,7 @@ class DailyService {
             target,
             user)
         > 0) throw new Api.Failure(409, "INSUFFICIENT_AVAILABILITY", "目标时间已占用，原预约保留");
+    // 所有目标校验通过后才写改约历史和更新原预约；异常不会提前释放原位置。
     db.insert(
         "INSERT INTO"
             + " booking_changes(booking_id,old_resource,old_start,old_end,new_resource,new_start,new_end,actor_id,created_at)"
@@ -108,6 +118,11 @@ class DailyService {
     return bookings.view(db.required("SELECT * FROM bookings WHERE id=?", id));
   }
 
+  // 提前结束由上层事务包装调用；本方法先锁资源再读取最新预约状态。
+  /**
+   * 将正在使用且属于当前用户的预约提前结束，释放剩余时段。
+   * 保留原计划结束时间，并将实际结束来源记录为 USER，供统计和庄园成长区分使用事实。
+   */
   Object endEarly(long user, String id) {
     var snap = db.required("SELECT * FROM bookings WHERE id=?", id);
     if (Api.num(snap, "user_id") != user) throw OperationsSupport.owner();
@@ -129,6 +144,9 @@ class DailyService {
     return bookings.view(db.required("SELECT * FROM bookings WHERE id=?", id));
   }
 
+  /**
+   * 分页读取当前用户通知，转换创建及已读时间字段。
+   */
   Object notifications(long user, int page, int size) {
     var p = OperationsSupport.paging(page, size);
     var rows =
@@ -146,6 +164,9 @@ class DailyService {
         rows, db.count("SELECT COUNT(*) FROM notifications WHERE user_id=?", user), p);
   }
 
+  /**
+   * 校验通知归属并标记已读；COALESCE 保留第一次已读时间。
+   */
   Object read(long user, long id) {
     var row = db.required("SELECT user_id FROM notifications WHERE id=?", id);
     if (Api.num(row, "user_id") != user) throw OperationsSupport.owner();
@@ -153,6 +174,9 @@ class DailyService {
     return Api.map("id", id, "read", true);
   }
 
+  /**
+   * 聚合当前用户未读数量、有效预约和待处理借阅，供日常工作区展示。
+   */
   Object todos(long user) {
     var bookings =
         db.list(
@@ -185,6 +209,9 @@ class DailyService {
         loans);
   }
 
+  /**
+   * 仅管理员可查看可授权账号及其当前工作人员权限。
+   */
   Object staff() {
     actors.admin();
     return db
@@ -200,6 +227,10 @@ class DailyService {
         .toList();
   }
 
+  /**
+   * 由管理员替换目标用户的细分权限，并记录审计及通知。
+   * 权限只能来自预定义集合；系统管理员的角色权限不能通过此入口改写。
+   */
   Object grant(long actor, long user, Map<String, Object> body) {
     actors.admin();
     db.userLock(user);
@@ -225,6 +256,10 @@ class DailyService {
     return actors.view(row);
   }
 
+  /**
+   * 定时扫描即将开始的预约与临近取书或归还期限的借阅。
+   * 通知使用稳定事件键去重，重复扫描不会为同一提醒反复创建记录。
+   */
   @Scheduled(fixedDelay = 60000, initialDelay = 30000)
   public void reminders() {
     long now = clock.millis();

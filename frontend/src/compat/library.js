@@ -29,7 +29,7 @@ export function createLibrary({$,api,escape,user,showDialog,toast,message,confir
       ${manage?cover(book):`<a href="${url}" tabindex="-1" aria-hidden="true">${cover(book)}</a>`}
       <div class="catalog-record"><p class="catalog-meta">${escape(book.category)}${book.isDemo?' · 演示馆藏':''}</p>
         <h2>${manage?escape(book.title):`<a href="${url}">${escape(book.title)}</a>`}</h2>
-        <p>${escape(book.author)}</p>${book.summary?`<p class="catalog-abstract">${escape(book.summary)}</p>`:''}</div>
+        <p>${escape(book.author)}</p></div>
       <div class="catalog-stock">${availability(book)}<p>${book.available} / ${book.total} 册可借</p><p>${escape(book.location)}</p>
         <div class="book-actions">${manage?`<button class="quiet" type="button" data-book-detail="${book.id}">详情</button><button class="quiet" type="button" data-book-edit="${book.id}">编辑</button><button class="quiet" type="button" data-book-tags="${book.id}">主题标签</button><button class="quiet ${book.archived?'':'danger-text'}" type="button" data-book-archive="${book.id}">${book.archived?'恢复上架':'下架'}</button>`:borrowingActions(book)}</div></div>
     </article>`;
